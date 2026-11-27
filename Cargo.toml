@@ -1,0 +1,5 @@
+[workspace]
+resolver = "2"
+members = ["crates/td3-core"]
+# Needs WebKitGTK dev packages to build; kept out of the workspace so `cargo test` works anywhere.
+exclude = ["src-tauri"]

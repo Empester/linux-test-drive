@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 (cd src-tauri && cargo build --release)
 out=dist/Empester-Test-Drive-1.0-Linux
 mkdir -p "$out"
-cp src-tauri/target/release/empester-test-drive "$out/"
+cp --remove-destination src-tauri/target/release/empester-test-drive "$out/"
 rm -rf "$out/database" "$out/maps"
 cp -r resources/database resources/maps "$out/"
 [ -f README.md ] && cp README.md "$out/"

@@ -1329,6 +1329,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "oozextract",
+ "percent-encoding",
  "serde",
  "serde_json",
  "sevenz-rust2",

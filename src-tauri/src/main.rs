@@ -5,7 +5,8 @@
 use serde::Serialize;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager, State};
 use td3_core::backup::{BackupInfo, Change};
 use td3_core::net::{DbInfo, PicEvent, PicturesStatus};
@@ -225,6 +226,16 @@ struct SkinEvent {
     folder: String,
 }
 
+static DL_SEQ: AtomicU32 = AtomicU32::new(1);
+
+/// A skin download in flight: where WebKit writes it, and the flag that stops its progress poller.
+struct DlJob {
+    id: u32,
+    dest: PathBuf,
+    url: String,
+    stop: Arc<AtomicBool>,
+}
+
 fn js_str(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
@@ -232,6 +243,55 @@ fn js_str(s: &str) -> String {
 fn host_ok(u: &tauri::Url) -> bool {
     u.scheme() == "https"
         && u.host_str().is_some_and(|h| ["warthunder.com", "gaijin.net"].iter().any(|d| h == *d || h.ends_with(&format!(".{d}"))))
+}
+
+/// Skin files are fetched by the app itself (WebKit on Linux does not turn the site's plain
+/// `application/octet-stream` answer into a download): real byte progress, then install into UserSkins.
+fn skin_download(app: AppHandle, wt: String, tmp: PathBuf, url: String) {
+    static BUSY: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    {
+        let mut b = BUSY.lock().unwrap();
+        if b.contains(&url) {
+            return; // the same link twice (the page and the site both asked): one download
+        }
+        b.push(url.clone());
+    }
+    std::thread::spawn(move || {
+        let id = DL_SEQ.fetch_add(1, Ordering::Relaxed);
+        let say = |js: String| {
+            if let Some(w) = app.get_webview_window(SKIN_LABEL) {
+                let _ = w.eval(js);
+            }
+        };
+        say(format!("window.__a3&&window.__a3.start({id},'')"));
+        let cookie = url
+            .parse::<tauri::Url>()
+            .ok()
+            .and_then(|u| app.get_webview_window(SKIN_LABEL).and_then(|w| w.cookies_for_url(u).ok()))
+            .map(|c| c.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; "))
+            .unwrap_or_default();
+        let dir = tmp.join(format!("dl{id}"));
+        let last = std::cell::Cell::new(std::time::Instant::now() - std::time::Duration::from_secs(1));
+        let res = skins::fetch_archive(&url, &dir, &cookie, &|done, total, name| {
+            if last.get().elapsed() >= std::time::Duration::from_millis(150) || (total > 0 && done >= total) {
+                last.set(std::time::Instant::now());
+                say(format!("window.__a3&&window.__a3.prog({id},{done},{total},{})", js_str(name)));
+            }
+        });
+        let res = res.and_then(|file| {
+            say(format!("window.__a3&&window.__a3.stage({id},'install')"));
+            skins::install_archive(&wt, &file, &tmp)
+        });
+        let _ = std::fs::remove_dir_all(&dir);
+        BUSY.lock().unwrap().retain(|u| u != &url);
+        match res {
+            Ok(folder) => {
+                say(format!("window.__a3&&window.__a3.done({id},{})", js_str(&folder)));
+                let _ = app.emit("skins", SkinEvent { kind: "added", folder });
+            }
+            Err(e) => say(format!("window.__a3&&window.__a3.fail({id},{})", js_str(&e))),
+        }
+    });
 }
 
 #[tauri::command]
@@ -267,12 +327,23 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
     let folders = serde_json::to_string(&skins::folders(&wt)).map_err(|e| e.to_string())?;
     let tmp = p.data_dir.join("td3tmp");
     let _ = std::fs::create_dir_all(&tmp);
+    // leftovers of a download or install that was cut off (app closed, power loss): anything over an hour old
+    if let Ok(rd) = std::fs::read_dir(&tmp) {
+        for e in rd.flatten() {
+            let old = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|d| d > std::time::Duration::from_secs(3600));
+            if old {
+                let _ = std::fs::remove_dir_all(e.path()).or_else(|_| std::fs::remove_file(e.path()));
+            }
+        }
+    }
 
     let nav_app = app.clone();
     let nav_wt = wt.clone();
     let dl_app = app.clone();
     let dl_wt = wt.clone();
     let dl_tmp = tmp.clone();
+    let nav_tmp = tmp.clone();
+    let dl_jobs: Arc<Mutex<Vec<DlJob>>> = Arc::new(Mutex::new(Vec::new()));
 
     let mut b = WebviewWindowBuilder::new(&app, SKIN_LABEL, WebviewUrl::External(url))
         .title(format!("Skin Browser {tag}").trim_end().to_string())
@@ -281,7 +352,7 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
         .center()
         .decorations(false)
         .data_directory(p.data_dir.join("webview"))
-        .initialization_script(include_str!("../skin/folders.js").replacen("FOLDERS", &folders, 1))
+        .initialization_script(include_str!("../skin/folders.js").replacen("__A3_FOLDERS__", &folders, 1))
         .initialization_script(include_str!("../skin/browser.js"))
         .on_navigation(move |u| {
             let path = u.path();
@@ -315,6 +386,11 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
                 }
                 return false;
             }
+            // a skin file (the site's /dl/ link, or the file host itself): the app downloads it, the page does not navigate
+            if host_ok(u) && (path.starts_with("/dl/") || [".zip", ".7z", ".rar"].iter().any(|e| path.to_ascii_lowercase().ends_with(e))) {
+                skin_download(nav_app.clone(), nav_wt.clone(), nav_tmp.clone(), u.to_string());
+                return false;
+            }
             // Pages, their frames (ads, captcha, analytics) and redirects all navigate inside this window.
             // Nothing is ever sent to the system browser on its own: only a link the page marks `#a3ext`.
             let ok = matches!(u.scheme(), "https" | "http" | "about" | "blob" | "data");
@@ -325,29 +401,64 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
         })
         .on_download(move |webview, ev| {
             use tauri::webview::DownloadEvent;
+            if std::env::var_os("TD3_DEBUG").is_some() {
+                eprintln!("skin browser download event: {}", match &ev { DownloadEvent::Requested { url, .. } => format!("requested {url}"), DownloadEvent::Finished { url, path, success } => format!("finished {url} {path:?} {success}"), _ => "other".into() });
+            }
             match ev {
-                DownloadEvent::Requested { destination, .. } => {
-                    let name = destination.file_name().map(|n| n.to_owned()).unwrap_or_else(|| "skin.zip".into());
-                    *destination = dl_tmp.join(name);
+                DownloadEvent::Requested { url, destination } => {
+                    // every download gets its own id and its own temp file; the page's progress panel follows it by id
+                    let id = DL_SEQ.fetch_add(1, Ordering::Relaxed);
+                    let name = destination.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "skin.zip".into());
+                    // own folder per download, so the archive keeps its real name (it names the skin folder)
+                    let dir = dl_tmp.join(format!("dl{id}"));
+                    let _ = std::fs::create_dir_all(&dir);
+                    let dest = dir.join(&name);
+                    *destination = dest.clone();
+                    let stop = Arc::new(AtomicBool::new(false));
+                    dl_jobs.lock().unwrap().push(DlJob { id, dest: dest.clone(), url: url.to_string(), stop: stop.clone() });
+                    let _ = webview.eval(format!("window.__a3&&window.__a3.start({id},{})", js_str(&name)));
+                    // WebKit writes the file as it arrives, so its size is the progress
+                    let wv = webview.clone();
+                    std::thread::spawn(move || {
+                        let mut last = u64::MAX;
+                        while !stop.load(Ordering::Relaxed) {
+                            let n = std::fs::metadata(&dest).map(|m| m.len()).unwrap_or(0);
+                            if n != last {
+                                last = n;
+                                let _ = wv.eval(format!("window.__a3&&window.__a3.prog({id},{n})"));
+                            }
+                            std::thread::sleep(std::time::Duration::from_millis(250));
+                        }
+                    });
                     true
                 }
-                DownloadEvent::Finished { path, success, .. } => {
-                    let (app, wt, tmp) = (dl_app.clone(), dl_wt.clone(), dl_tmp.clone());
+                DownloadEvent::Finished { url, path, success } => {
+                    let job = {
+                        let mut v = dl_jobs.lock().unwrap();
+                        let at = v.iter().position(|j| path.as_ref() == Some(&j.dest)).or_else(|| v.iter().position(|j| j.url == url.as_str())).or(if v.is_empty() { None } else { Some(0) });
+                        at.map(|i| v.remove(i))
+                    };
+                    let Some(job) = job else { return true };
+                    job.stop.store(true, Ordering::Relaxed);
+                    let (app, wt, tmp, wv) = (dl_app.clone(), dl_wt.clone(), dl_tmp.clone(), webview.clone());
                     std::thread::spawn(move || {
-                        let msg = |t: &str, ok: bool| {
-                            let _ = webview.eval(format!("window.__a3msg && window.__a3msg({}, {ok})", js_str(t)));
+                        let id = job.id;
+                        let fail = |t: &str| {
+                            let _ = std::fs::remove_dir_all(job.dest.parent().unwrap_or(&job.dest));
+                            let _ = wv.eval(format!("window.__a3&&window.__a3.fail({id},{})", js_str(t)));
                         };
-                        let Some(file) = path.filter(|_| success) else { return msg("Download Failed", false) };
-                        let _ = webview.eval("window.__a3prog && window.__a3prog(-1)");
-                        let res = skins::install_archive(&wt, &file, &tmp);
-                        let _ = std::fs::remove_file(&file);
-                        match res {
+                        if !success || !job.dest.is_file() {
+                            return fail("The download did not finish");
+                        }
+                        let size = std::fs::metadata(&job.dest).map(|m| m.len()).unwrap_or(0);
+                        let _ = wv.eval(format!("window.__a3&&window.__a3.prog({id},{size});window.__a3&&window.__a3.stage({id},'install')"));
+                        match skins::install_archive(&wt, &job.dest, &tmp) {
                             Ok(folder) => {
-                                let _ = webview.eval(format!("window.__a3done && window.__a3done({})", js_str(&folder)));
-                                msg(&format!("{folder} Added"), true);
+                                let _ = std::fs::remove_dir_all(job.dest.parent().unwrap_or(&job.dest));
+                                let _ = wv.eval(format!("window.__a3&&window.__a3.done({id},{})", js_str(&folder)));
                                 let _ = app.emit("skins", SkinEvent { kind: "added", folder });
                             }
-                            Err(e) => msg(&e, false),
+                            Err(e) => fail(&e),
                         }
                     });
                     true
@@ -360,6 +471,15 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
     }
     let win = b.build().map_err(|e| e.to_string())?;
     let _ = app.emit("skin-popup", true);
+    // developer aid, debug builds only: run a script inside the skin window once the site has had time to load
+    #[cfg(debug_assertions)]
+    if let Some(script) = std::env::var_os("TD3_SKIN_AUTOTEST") {
+        let w = win.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(25));
+            let _ = w.eval(script.to_string_lossy().as_ref());
+        });
+    }
     let a = app.clone();
     win.on_window_event(move |e| {
         if matches!(e, WindowEvent::Destroyed) {

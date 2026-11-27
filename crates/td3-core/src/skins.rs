@@ -100,7 +100,9 @@ fn unrar(path: &Path, dest: &Path) -> Result<(), unrar::error::UnrarError> {
 /// A lone top-level folder in the archive names the skin; otherwise the archive's file name does.
 pub fn install_archive(wt: &str, archive: &Path, tmp_root: &Path) -> Res<String> {
     let kind = sniff(archive)?;
-    let tmp = tmp_root.join(format!("skin-{}", std::process::id()));
+    // one folder per install: two skins finishing together must not unpack into each other
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let tmp = tmp_root.join(format!("skin-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(err)?;
     let res = (|| -> Res<String> {
@@ -148,6 +150,67 @@ fn copy_dir(src: &Path, dst: &Path) -> Res<()> {
 }
 
 /// Only War Thunder Live's own https hosts may supply the preview picture.
+const MAX_SKIN: u64 = 3 << 30;
+
+/// File name of a skin download: the server's `Content-Disposition` name if it sends one, otherwise the
+/// last part of the final address (`Esport+F-14D+Piranha.zip` -> `Esport F-14D Piranha.zip`).
+fn archive_name(disposition: &str, final_path: &str) -> String {
+    let from_header = disposition.split(';').filter_map(|p| p.trim().strip_prefix("filename=")).next().map(|v| v.trim().trim_matches('"').to_string());
+    let raw = from_header.unwrap_or_else(|| final_path.rsplit('/').find(|x| !x.is_empty()).unwrap_or("").to_string());
+    let decoded = percent_encoding::percent_decode_str(&raw.replace('+', " ")).decode_utf8_lossy().into_owned();
+    let n = clean_name(decoded.rsplit(['/', '\\']).next().unwrap_or(""));
+    if n == "skin" || !n.contains('.') { format!("{n}.zip") } else { n }
+}
+
+/// Downloads a skin archive from War Thunder Live into `dir` with real progress: `progress(bytes so far,
+/// total or 0, file name)`. `cookie` carries the Skin Browser's own sign-in, so skins that need a login work too.
+/// Returns the path of the saved file (its name comes from the site).
+pub fn fetch_archive(url: &str, dir: &Path, cookie: &str, progress: &dyn Fn(u64, u64, &str)) -> Res<PathBuf> {
+    if !picture_url_ok(url) {
+        return Err("Not a War Thunder Live link".into());
+    }
+    let mut req = ureq::get(url).header("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) empester-test-drive-linux").header("Referer", "https://live.warthunder.com/");
+    if !cookie.is_empty() {
+        req = req.header("Cookie", cookie);
+    }
+    let mut resp = req.call().map_err(|e| match e {
+        ureq::Error::StatusCode(401 | 403) => "The site wants you to log in first (Show Full Site)".to_string(),
+        ureq::Error::StatusCode(404) => "The site no longer has this skin".to_string(),
+        ureq::Error::StatusCode(c) => format!("The site answered with error {c}"),
+        e => format!("Could not reach the site: {e}"),
+    })?;
+    // the final address may have moved to the file host: stay on War Thunder's own hosts
+    use ureq::ResponseExt;
+    let last = resp.get_uri().to_string();
+    if !picture_url_ok(&last) {
+        return Err("The download was sent somewhere that is not War Thunder Live".into());
+    }
+    let disp = resp.headers().get("content-disposition").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let name = archive_name(&disp, resp.get_uri().path());
+    let total = resp.body().content_length().unwrap_or(0);
+    std::fs::create_dir_all(dir).map_err(err)?;
+    let dest = dir.join(&name);
+    let mut f = std::io::BufWriter::new(std::fs::File::create(&dest).map_err(err)?);
+    let mut r = resp.body_mut().with_config().limit(MAX_SKIN).reader();
+    let mut buf = vec![0u8; 128 * 1024];
+    let mut done = 0u64;
+    progress(0, total, &name);
+    loop {
+        let n = r.read(&mut buf).map_err(|e| format!("The download stopped: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        std::io::Write::write_all(&mut f, &buf[..n]).map_err(err)?;
+        done += n as u64;
+        progress(done, total, &name);
+    }
+    std::io::Write::flush(&mut f).map_err(err)?;
+    if total > 0 && done < total {
+        return Err("The download stopped early".into());
+    }
+    Ok(dest)
+}
+
 pub fn picture_url_ok(url: &str) -> bool {
     let Some(rest) = url.strip_prefix("https://") else { return false };
     let host = rest.split(['/', '?', '#']).next().unwrap_or("").split('@').next_back().unwrap_or("");
@@ -167,13 +230,17 @@ pub fn save_picture(wt: &str, folder: &str, url: &str) -> Res<()> {
         return Err("Not a War Thunder Live picture".into());
     }
     let mut resp = ureq::get(url).header("User-Agent", "empester-test-drive-linux").call().map_err(err)?;
-    let ext = match resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("") {
-        t if t.starts_with("image/png") => "png",
-        t if t.starts_with("image/jpeg") => "jpg",
-        t if t.starts_with("image/webp") => "webp",
-        _ => return Err("Not a picture".into()),
-    };
     let bytes = resp.body_mut().with_config().limit(MAX_PICTURE).read_to_vec().map_err(err)?;
+    // the file's own first bytes decide (the site labels its pictures `image/jpg`, which is no real type)
+    let ext = if bytes.starts_with(b"\x89PNG") {
+        "png"
+    } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        "jpg"
+    } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        "webp"
+    } else {
+        return Err("Not a picture".into());
+    };
     for e in ["png", "jpg", "jpeg", "webp"] {
         let _ = std::fs::remove_file(dir.join(format!("preview.{e}")));
     }
@@ -182,6 +249,15 @@ pub fn save_picture(wt: &str, folder: &str, url: &str) -> Res<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn archive_names() {
+        assert_eq!(archive_name("", "/uploads/51/43/Esport+F-14D+Piranha.zip"), "Esport F-14D Piranha.zip");
+        assert_eq!(archive_name("attachment; filename=\"My Skin.7z\"", "/dl/abc/"), "My Skin.7z");
+        assert_eq!(archive_name("", "/dl/abcdef/"), "abcdef.zip");
+        assert_eq!(archive_name("", "/x/%D0%9A%D0%B0%D0%BC%D1%83%D1%84%D0%BB%D1%8F%D0%B6.rar"), "Камуфляж.rar");
+        assert_eq!(archive_name("attachment; filename=\"..\\..\\evil.zip\"", "/"), "evil.zip");
+    }
+
     use super::*;
     use std::io::Write;
 

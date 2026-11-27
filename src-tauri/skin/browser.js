@@ -200,7 +200,7 @@
         if (placed || gen0 !== gen) return; placed = true;
         var col = cols[0], hh = function (k) { return k.offsetHeight || k.h * 1000; };
         cols.forEach(function (k) { if (hh(k) < hh(col)) col = k; });
-        c.r = r; col.h += r + 0.08; col.appendChild(c); list.push(c); ended(false);
+        c.r = r; col.h += r + 0.08; col.appendChild(c); list.push(c); ended(false); loading(false); count();
         empty.hidden = true; ui.querySelector('.more').hidden = atEnd;
       };
       im.onload = function () { c.classList.remove('ld'); if (im.naturalWidth) { r = im.naturalHeight / im.naturalWidth; im.style.aspectRatio = (im.naturalWidth / im.naturalHeight).toFixed(3); } place(); };
@@ -257,14 +257,13 @@
     var qd = document.createElement('button'); qd.className = 'qd'; qd.innerHTML = SVG.dlk + '<span>Download</span>';
     qd.onclick = function (e) {
       e.stopPropagation(); if (qd.busy) return; qd.busy = true;
-      window.__a3dl && window.__a3dl(it.a.href, it.pic); it.a.click();
-      var sp = qd.querySelector('span'), total = sizeOf(item); sp.textContent = 'Starting…';
-      var u = function (ok, why) {
-        qd.busy = false;
-        if (ok) { sp.textContent = 'Added'; inst[it.a.href] = 1; badge(it); } else { sp.textContent = 'Failed: ' + why; setTimeout(function () { sp.textContent = 'Download'; }, 4000); }
-      };
-      u.prog = function (b) { sp.textContent = b < 0 ? 'Installing…' : total ? 'Downloading ' + Math.min(99, Math.round(b / total * 100)) + '%' : 'Downloading ' + mb(b); };
-      (window.__a3uiq || []).push(u);
+      var sp = qd.querySelector('span'), j = startDownload(it.a, it.pic, sizeOf(item));
+      qd.classList.add('busy');
+      follow(j, function (j) {
+        qd.style.setProperty('--p', pct(j) + '%'); sp.textContent = shortLabel(j);
+        if (j.state === 'done') { qd.busy = false; qd.classList.remove('busy'); sp.textContent = 'Added'; inst[it.a.href] = 1; badge(it); }
+        else if (j.state === 'fail') { qd.busy = false; qd.classList.remove('busy'); sp.textContent = 'Failed'; qd.title = j.why; setTimeout(function () { sp.textContent = 'Download'; qd.title = ''; }, 4000); }
+      });
     };
     c.appendChild(qd);
     picCount(it, item);
@@ -422,20 +421,17 @@
     }
     // the button is the progress bar until the app says the skin is in UserSkins (or why not)
     function download() {
-      var total = sizeOf(item), bar = function (p, t) { dl.style.setProperty('--p', p + '%'); dl.textContent = t; };
-      window.__a3dl && window.__a3dl(a.href, imgs[0]); a.click();
-      dl.className = 'dl busy'; dl.onclick = null; again.hidden = true; bar(0, 'Starting Download…');
-      var u = function (ok, why) {
-        dl.style.removeProperty('--p');
-        if (ok) { dl.textContent = '✓ Added to User Skins'; dl.className = 'dl done'; inst[a.href] = 1; badge(it); setTimeout(useMode, 1500); return; }
-        dl.textContent = '✕ ' + why; dl.className = 'dl fail';
-        setTimeout(function () { if (!dl.isConnected) return; dl.textContent = '⬇ Download Skin'; dl.className = 'dl'; dl.onclick = download; }, 4000);
-      };
-      u.prog = function (b) {
-        if (b < 0) return bar(100, 'Installing…');
-        if (total) { var p = Math.min(99, Math.round(b / total * 100)); bar(p, 'Downloading ' + p + '%'); } else bar(50, 'Downloading ' + mb(b));
-      };
-      (window.__a3uiq || []).push(u);
+      var total = sizeOf(item), j = startDownload(a, imgs[0], total);
+      dl.className = 'dl busy'; dl.onclick = null; again.hidden = true;
+      follow(j, function (j) {
+        if (!dl.isConnected) return;
+        if (j.state === 'done') { dl.style.removeProperty('--p'); dl.textContent = '✓ Added to User Skins'; dl.className = 'dl done'; inst[a.href] = 1; badge(it); setTimeout(function () { if (dl.isConnected) useMode(); }, 1500); return; }
+        if (j.state === 'fail') {
+          dl.style.removeProperty('--p'); dl.textContent = '✕ ' + j.why; dl.className = 'dl fail';
+          setTimeout(function () { if (!dl.isConnected) return; dl.textContent = '⬇ Download Skin'; dl.className = 'dl'; dl.onclick = download; }, 5000); return;
+        }
+        dl.style.setProperty('--p', pct(j) + '%'); dl.textContent = longLabel(j);
+      });
     }
     dl.onclick = download; again.onclick = download;
     if (isInst(a)) useMode();
@@ -469,13 +465,92 @@
       if (big.complete) fly(); else big.onload = fly;
     }
   }
+
+  // ---- download progress: one job per press of a download button, shown on the button and in the Downloads panel ----
+  function pct(j) { return j.state === 'done' ? 100 : j.state === 'install' ? 100 : j.total ? Math.min(99, Math.round(j.bytes / j.total * 100)) : j.state === 'wait' ? 4 : 50; }
+  function rate(j) { return j.speed > 1024 ? mb(j.speed) + '/s' : ''; }
+  function shortLabel(j) { return j.state === 'wait' ? 'Starting…' : j.state === 'install' ? 'Installing…' : j.state === 'down' ? (j.total ? pct(j) + '%' : mb(j.bytes)) : j.state === 'done' ? 'Added' : 'Failed'; }
+  function longLabel(j) {
+    if (j.state === 'wait') return 'Starting Download…';
+    if (j.state === 'install') return 'Installing into User Skins…';
+    return j.total ? 'Downloading ' + pct(j) + '%  ·  ' + mb(j.bytes) + ' of ' + mb(j.total) : 'Downloading ' + mb(j.bytes);
+  }
+  var subs = {};
+  function follow(j, fn) { subs[j.uid] = fn; fn(j); }
+  function startDownload(a, pic, total) { var j = window.__a3.begin(a.href, pic, total, ''); a.click(); return j; }
+  function eta(j) { return j.state === 'down' && j.total && j.speed > 1024 && j.bytes < j.total ? Math.ceil((j.total - j.bytes) / j.speed) + ' s left' : ''; }
+  var tray, rows = {};
+  var tcss = '#a3t{position:fixed;right:22px;bottom:22px;z-index:2147483647;width:340px;max-width:calc(100vw - 44px);background:rgba(16,18,40,.9);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:16px;box-shadow:0 18px 50px #000b;color:#fff;font:13px system-ui,sans-serif;overflow:hidden}'
+    + '#a3t[hidden]{display:none}#a3t .h{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.08)}#a3t .h span{flex:1}'
+    + '#a3t .h button{background:rgba(255,255,255,.08);border:0;color:#fff;border-radius:8px;padding:4px 9px;font:600 11px system-ui;cursor:pointer}#a3t .h button:hover{background:rgba(255,255,255,.16)}'
+    + '#a3t .l{max-height:260px;overflow-y:auto;scrollbar-width:thin}#a3t.min .l{display:none}'
+    + '#a3t .r{display:flex;gap:11px;align-items:center;padding:11px 12px 11px 14px;border-top:1px solid rgba(255,255,255,.05)}#a3t .r:first-child{border-top:0}'
+    + '#a3t .r img{width:52px;height:36px;object-fit:cover;border-radius:6px;background:#000;flex:none}#a3t .r img:not([src]),#a3t .r img[src=""]{display:none}'
+    + '#a3t .m{flex:1;min-width:0}#a3t .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}'
+    + '#a3t .s{display:block;margin-top:2px;font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '#a3t .pb{height:6px;margin-top:8px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}#a3t .pb i{position:absolute;inset:0 auto 0 0;width:0;border-radius:6px;background:linear-gradient(90deg,#5b4cff,#8b7dff);transition:width .25s}'
+    + '#a3t .pb.ind i{width:35%;animation:a3sweep 1.1s ease-in-out infinite alternate}#a3t .r.done .pb i{background:#2fd17f;width:100%}#a3t .r.fail .pb i{background:#ff5d73;width:100%}#a3t .r.install .pb i{background:linear-gradient(90deg,#ffb03a,#ffd76a)}'
+    + '#a3t .st{display:flex;gap:6px;margin-top:7px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase}#a3t .st em{font-style:normal;opacity:.4}#a3t .st em.on{opacity:1;color:#b9b2ff}#a3t .st em.ok{opacity:.9;color:#2fd17f}#a3t .st em.bad{opacity:1;color:#ff8a9a}'
+    + '#a3t .rx{background:none;border:0;color:#fff;opacity:.5;cursor:pointer;font-size:15px;padding:4px}#a3t .rx:hover{opacity:1}'
+    + '@keyframes a3sweep{from{transform:translateX(0)}to{transform:translateX(185%)}}'
+    + '#a3ld{position:fixed;top:60px;left:0;right:0;height:3px;z-index:2147483646;overflow:hidden;opacity:0;transition:opacity .25s;pointer-events:none}#a3ld.on{opacity:1}#a3ld i{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,#8b7dff,transparent);animation:a3load 1.1s linear infinite}'
+    + '@keyframes a3load{from{left:-30%}to{left:100%}}'
+    + '#a3g .card .qd.busy{background:linear-gradient(90deg,#b9b2ff var(--p,0%),#fff var(--p,0%));cursor:default;opacity:1}'
+    + '#a3g .more .cnt{font-size:12px;opacity:.65;margin-left:12px;align-self:center}';
+  function mkTray() {
+    tray = document.createElement('div'); tray.id = 'a3t'; tray.hidden = true;
+    tray.innerHTML = '<div class="h"><span>Downloads</span><button class="clr" title="Remove finished">Clear</button><button class="mn" title="Collapse">–</button></div><div class="l"></div>';
+    document.body.appendChild(tray);
+    tray.querySelector('.mn').onclick = function () { tray.classList.toggle('min'); this.textContent = tray.classList.contains('min') ? '+' : '–'; };
+    tray.querySelector('.clr').onclick = function () { (window.__a3.jobs || []).slice().forEach(function (j) { if (j.state === 'done' || j.state === 'fail') drop(j); }); };
+  }
+  function drop(j) { var r = rows[j.uid]; if (r) { r.remove(); delete rows[j.uid]; } var k = window.__a3.jobs.indexOf(j); if (k >= 0) window.__a3.jobs.splice(k, 1); delete subs[j.uid]; paint(); }
+  function paint() {
+    if (!tray) return;
+    var n = Object.keys(rows).length; tray.hidden = !n;
+    var act = window.__a3.jobs.filter(function (j) { return /^(wait|down|install)$/.test(j.state); }).length;
+    tray.querySelector('.h span').textContent = act ? 'Downloads · ' + act + ' active' : 'Downloads';
+  }
+  function trayRow(j) {
+    if (!tray) mkTray();
+    var r = rows[j.uid];
+    if (!r) {
+      r = rows[j.uid] = document.createElement('div'); r.className = 'r';
+      r.innerHTML = '<img><div class="m"><b class="n"></b><span class="s"></span><div class="pb"><i></i></div><div class="st"><em>Download</em><em>Install</em><em>Added</em></div></div><button class="rx" title="Dismiss">✕</button>';
+      r.querySelector('.rx').onclick = function () { drop(j); };
+      tray.querySelector('.l').prepend(r);
+    }
+    r.className = 'r ' + j.state;
+    var im = r.querySelector('img'); if (j.pic && im.getAttribute('src') !== j.pic) im.src = j.pic;
+    r.querySelector('.n').textContent = j.folder || j.name || 'Skin';
+    var txt = { wait: 'Waiting for the site to start the download…', down: [j.total ? mb(j.bytes) + ' of ' + mb(j.total) : mb(j.bytes), rate(j), eta(j)].filter(Boolean).join(' · '), install: 'Unpacking into War Thunder UserSkins…', done: 'Added to User Skins', fail: j.why || 'Failed' }[j.state];
+    r.querySelector('.s').textContent = txt; r.querySelector('.s').title = txt;
+    var pb = r.querySelector('.pb'); pb.className = 'pb' + (j.state === 'wait' || (j.state === 'down' && !j.total) || j.state === 'install' ? ' ind' : '');
+    if (!pb.classList.contains('ind') && j.state !== 'done' && j.state !== 'fail') r.querySelector('.pb i').style.width = pct(j) + '%'; else r.querySelector('.pb i').style.width = '';
+    var step = j.state === 'install' ? 1 : j.state === 'done' ? 3 : 0, em = r.querySelectorAll('.st em');
+    em.forEach(function (e, i) { e.className = j.state === 'fail' ? (i === (j.bytes && j.total && j.bytes >= j.total ? 1 : 0) ? 'bad' : '') : i < step ? 'ok' : i === step ? 'on' : ''; });
+    if (j.state === 'done') setTimeout(function () { if (rows[j.uid]) drop(j); }, 12000);
+    paint();
+  }
+  window.__a3.on = function (j) { try { if (subs[j.uid]) subs[j.uid](j); } catch (e) {} if (document.body) { try { trayRow(j); } catch (e) {} } };
+  // jobs that were running before this page reloaded (a search reloads it) show up again
+  function resumeJobs() { (window.__a3.jobs || []).forEach(function (j) { trayRow(j); }); }
+  // feed loading: a sweep under the title bar while the site is still handing over skins
+  function count() { var m = ui && ui.querySelector('.more'); if (!m) return; var c = m.querySelector('.cnt'); if (!c) { c = document.createElement('span'); c.className = 'cnt'; m.appendChild(c); } c.textContent = list.length + ' skins loaded · loading more…'; }
+  var ldEl, ldTimer;
+  function loading(on, ms) {
+    if (!ldEl) { ldEl = document.createElement('div'); ldEl.id = 'a3ld'; ldEl.innerHTML = '<i></i>'; document.body.appendChild(ldEl); }
+    ldEl.classList.toggle('on', !!on); clearTimeout(ldTimer);
+    if (on && ms) ldTimer = setTimeout(function () { ldEl.classList.remove('on'); }, ms);
+  }
   function build() {
     if (document.getElementById('a3g')) return;
-    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var st = document.createElement('style'); st.textContent = css + tcss; document.head.appendChild(st);
     ui = document.createElement('div'); ui.id = 'a3g';
     ui.innerHTML = '<div class="bar"><b>Skin Browser</b><span class="tag"></span><label class="sch">' + SVG.search + '<input placeholder="Search Vehicle" spellcheck="false"><button class="clr" title="Show All Skins">✕</button></label><div class="seg sort"><button data-k="pop">' + SVG.fire + 'Popular</button><button data-k="new">' + SVG.clock + 'Newest</button></div><div class="seg time"><button data-k="all">All Time</button><button data-k="month">Month</button><button data-k="week">Week</button></div><span class="sp"></span><span class="hint">Click a picture to open that skin</span><button id="a3more">Load More</button><button id="a3site">Show Full Site</button></div><div class="grid"></div><div class="empty"><div class="spin"></div>Looking for skins… If nothing shows up, press Show Full Site.<br><i style="opacity:.6;font-size:12px"></i></div><div class="more"><div class="spin"></div></div><div class="end" hidden><b>You Reached the End</b><span></span></div><div class="foot">Downloads go into War Thunder UserSkins folder.</div><button class="btt" title="Back to Top" hidden>' + SVG.up + '</button>';
     document.body.appendChild(ui);
     document.documentElement.classList.add('a3on');
+    resumeJobs(); loading(true);
     // Test Drive opens this as a popup with no title bar: ✕ and Esc close it (skins.rs catches /a3close/)
     var shutPop = function () { location.href = 'https://live.warthunder.com/a3close/'; };
     var cx = document.createElement('button'); cx.className = 'a3x'; cx.title = 'Close'; cx.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'; cx.onclick = shutPop;
@@ -566,7 +641,7 @@
   // ask the site for more posts the way a person would: scroll its page up a bit, then to the very bottom on the next frame
   // (the same position twice in a row is no scroll at all, so the site never noticed)
   function nudge() {
-    if (nudging) return; nudging = true;
+    if (nudging) return; nudging = true; if (!atEnd) loading(true, 6000);
     var de = document.documentElement, b = de.scrollHeight;
     window.scrollTo(0, Math.max(0, b - innerHeight * 3));
     requestAnimationFrame(function () {
@@ -577,7 +652,7 @@
     });
   }
   function ended(on) {
-    if (atEnd === on || !ui) return; atEnd = on; still = 0;
+    if (atEnd === on || !ui) return; atEnd = on; still = 0; if (on) loading(false);
     var e = ui.querySelector('.end'); e.hidden = !on; ui.querySelector('.more').hidden = on || !list.length;
     // guests only get part of the feed
     var login = [].some.call(document.querySelectorAll('a,div,span,p'), function (x) { return !ui.contains(x) && /login or register to see all posts/i.test((x.textContent || '').trim()) && (x.textContent || '').length < 80; });

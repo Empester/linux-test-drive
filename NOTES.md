@@ -20,7 +20,7 @@ Backend tests (no GUI libraries needed): `cargo test` in this folder (33 tests).
 Against a real install: `WT=~/Games/WarThunder cargo run --release --example realcheck -p td3-core`; render a map: `cargo run --release --example gridpng -p td3-core -- <level.bin> out.pgm`.
 Live network test: `cargo test -p td3-core --test live -- --ignored`.
 
-Env overrides: `TD3_DATA_DIR` (default `data/` beside the program), `TD3_EXE_DIR`, `TD3_DEBUG=1` (logs Skin Browser navigation). Debug builds also accept `TD3_AUTOTEST=<js>`, run in the page ten seconds after start.
+Env overrides: `TD3_DATA_DIR` (default `data/` beside the program), `TD3_EXE_DIR`, `TD3_DEBUG=1` (logs Skin Browser navigation). Debug builds also accept `TD3_AUTOTEST=<js>`, run in the main page ten seconds after start, and `TD3_SKIN_AUTOTEST=<js>`, run inside the Skin Browser window 25 seconds after it opens (e.g. `document.querySelectorAll('#a3g .card .qd')[3].click()` presses a Download pill).
 
 ## One folder
 
@@ -44,6 +44,16 @@ Databases and picture packs still come from the original project's `assets` rele
 - Ammo: the drop-downs are replaced by cards — icon, name, type, a plain-language description of the shell class and its numbers (penetration, speed, TNT, calibre from `weapon_stats.json`). Ground: four slot rows, click a row, then a card; a card already in another slot jumps to that slot; unavailable shells are greyed with the reason. Ships: one row per gun with its shell cards. Aircraft gun belts: cards per belt with the round types. Aircraft round icons are chosen by round type (the database has none for them), so they are approximations.
 - Skin strip no longer scrolls the whole page on every load (it asked the browser to bring the chosen skin into view). Narrow windows keep the summary from eating half the height; minimum window size is 1100×680.
 - The Windows `%APPDATA%\…\backups` text now says `data/backups`; "Off when Windows reduces motion" no longer names Windows.
+
+## Skin Browser: downloads and the progress panel
+
+**Why Download never worked on Linux:** the site answers a skin link with `/dl/<hash>/` -> 302 -> a zip on `cdn-live.warthunder.com` served as plain `application/octet-stream`. WebView2 turns that into a download; WebKitGTK (through wry, which only handles navigation decisions) just ignores it, so no download event ever fired and nothing was installed. Found by running the real window with `TD3_SKIN_AUTOTEST`.
+
+**Now:** `on_navigation` catches `/dl/...` and `.zip/.7z/.rar` on War Thunder hosts and the app downloads the file itself (`skins::fetch_archive`: War Thunder hosts only, the window's own sign-in cookies, final host re-checked, real Content-Length, 3 GB cap), then `install_archive` (own temp folder per install, so two skins can finish together). WebKit's own download event stays as a fallback.
+
+**What the user sees:** every Download press creates a job in `folders.js` (`__a3`, kept in sessionStorage so a search reload doesn't lose it): *waiting -> downloading (MB of MB, speed, time left) -> installing -> added / failed with the reason*. It shows on the button (quick pill and post-view button fill like a bar) and in a Downloads panel bottom right (picture, name, bar, three steps, dismiss, Clear, collapse). A press that never starts a download fails after 25 s with a hint. A sweep under the title bar shows while the feed is still loading, and the footer counts the skins loaded.
+
+Also fixed on the way: the site labels pictures `image/jpg`, which `save_picture` rejected (no preview was ever saved; it now sniffs the bytes); the install temp folder was shared per process; temp leftovers older than an hour are swept when the browser opens.
 
 ## Skin Browser: the stray browser tab
 
@@ -72,7 +82,7 @@ Opening User Skins used to launch an unrelated site in the system browser. Cause
 | vromfs/BLK reading (`wt_blk`, same crate as the original), flight models, game version | **verified against a real install** (WT 2.61.0.44): game version, flight models, tank/sensor/weapon blk files |
 | Tauri shell | compiles clean against WebKitGTK 4.1 (`cargo check`) |
 | `level_ground` / `level_heights` (map terrain) | **done** — format from the open-source Dagor Engine: `DBLD3x64` blocks → `HM2` block-compressed heightmaps (Oodle via the pure-Rust `oozextract`, same crate as the original) + the `lmap` land-tracer triangles (`LTdump`); ground = max of both, like the engine. Tested on the bundled custom map (heightmap/mesh seam agrees to 8 cm) and run over all 158 installed levels: 88 decode, 0 errors. The other 70 (e.g. `air_denmark`, `iwo_jima`, `tunisia`) have neither a heightmap nor a tracer — their ground exists only as render-mesh data — and report "No Ground in This Level", as the original's error strings imply it does |
-| In-app Skin Browser | the original's two injected scripts (recovered into `src-tauri/skin/`), `/a3close` `/a3use` `/a3pic` `#a3ext` interception, download → unzip/7z/RAR into `UserSkins/`, `skins` / `skin-popup` events. **Window exercised in the running app** (grid, search and Download buttons render, no stray tabs). Archive + picture-host logic is unit-tested (zip, 7z); a real download→install through the window and RAR are untested |
+| In-app Skin Browser | the original's two injected scripts (recovered into `src-tauri/skin/`), `/a3close` `/a3use` `/a3pic` `#a3ext` interception, download → unzip/7z/RAR into `UserSkins/`, `skins` / `skin-popup` events. **Exercised in the running app against the live site:** grid, search, quick and post-view Download, a 35 MB zip downloaded -> installed -> picture saved, failure message for a dead link. Archive + name logic is unit-tested (zip, 7z); RAR and skins that need a login are untested |
 | App update check | GitHub releases of `Empester/linux-test-drive` (none published yet, so it reports nothing) |
 
 ## Linux case-sensitivity (important)

@@ -12,7 +12,30 @@ use td3_core::backup::{BackupInfo, Change};
 use td3_core::net::{DbInfo, PicEvent, PicturesStatus};
 use td3_core::{backup, game, net, skins, wt, Paths};
 
+mod runtime;
+
 type R<T> = Result<T, String>;
+
+#[tauri::command]
+fn window_decoration_theme() -> R<serde_json::Value> { td3_core::decorations::theme() }
+
+
+#[tauri::command]
+fn accessory_preferences(p: State<'_,Paths>) -> R<td3_core::accessories::Preferences> {td3_core::accessories::preferences(&p)}
+#[tauri::command]
+fn accessory_set_preference(p: State<'_,Paths>,key:String,enabled:bool) -> R<td3_core::accessories::Preferences> {td3_core::accessories::set_preference(&p,&key,enabled)}
+#[tauri::command]
+async fn accessory_storage(p: State<'_, Paths>) -> R<td3_core::accessories::Storage> {
+    let p=p.inner().clone();blocking(move||Ok(td3_core::accessories::storage(&p))).await
+}
+#[tauri::command]
+async fn accessory_notes(p: State<'_, Paths>) -> R<Vec<td3_core::accessories::Note>> {
+    let p=p.inner().clone();blocking(move||td3_core::accessories::notes(&p)).await
+}
+#[tauri::command]
+async fn accessory_save_note(p: State<'_, Paths>, title:String, text:String, wt:String) -> R<td3_core::accessories::Note> {
+    let p=p.inner().clone();blocking(move||td3_core::accessories::save_note(&p,&title,&text,&wt)).await
+}
 
 struct Pics(AtomicBool);
 
@@ -549,10 +572,11 @@ async fn open_skin_browser(app: AppHandle, p: State<'_, Paths>, wt: String, tag:
         .inner_size(1180.0, 820.0)
         .min_inner_size(760.0, 520.0)
         .center()
-        .decorations(false)
+        .decorations(app.get_webview_window("main").and_then(|w|w.is_decorated().ok()).unwrap_or(true))
         .data_directory(p.data_dir.join("webview"))
         .initialization_script(include_str!("../skin/folders.js").replacen("__A3_FOLDERS__", &folders, 1))
         .initialization_script(include_str!("../skin/browser.js"))
+        .initialization_script(format!("document.addEventListener('DOMContentLoaded',()=>{{const s=document.createElement('style');s.textContent={};document.head.appendChild(s)}});",js_str(include_str!("../../frontend/assets/scrollbars.css"))))
         .on_navigation(move |u| {
             let path = u.path();
             let q = |k: &str| u.query_pairs().find(|(n, _)| n == k).map(|(_, v)| v.into_owned());
@@ -808,6 +832,9 @@ fn backend_info() -> serde_json::Value {
 
 fn main() {
     let data_dir = data_dir();
+    runtime::maybe_start_qt(&data_dir);
+    let native_frame = false;
+    let frame_style = runtime::decoration_style(&data_dir);
     let _ = std::fs::create_dir_all(&data_dir);
     // GTK, WebKit, GStreamer and the GPU driver keep caches under XDG_CACHE_HOME: keep them in the app's folder too
     // (set before any thread or window exists)
@@ -876,12 +903,13 @@ fn main() {
             }
             app.manage(paths);
             app.manage(Pics(AtomicBool::new(false)));
-            square_corners();
+            if !native_frame { square_corners(); }
             let _win = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
+                .initialization_script(format!("window.__TD3_SHELL__ = 'gtk'; window.__TD3_DECORATIONS__ = {};", js_str(&frame_style)))
                 .title("Empester Test Drive 1.0 Linux")
                 .inner_size(1366.0, 860.0)
                 .min_inner_size(1100.0, 680.0)
-                .decorations(false)
+                .decorations(native_frame)
                 .center()
                 .data_directory(webview)
                 .build()?;
@@ -897,7 +925,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            app_paths, find_database, find_dev_database, check_db_update, install_db_update,
+            accessory_preferences, accessory_set_preference, accessory_storage, accessory_notes, accessory_save_note, window_decoration_theme, runtime::runtime_info, app_paths, find_database, find_dev_database, check_db_update, install_db_update,
             check_dev_db_update, install_dev_db_update, find_wt, find_dev_server, check_wt, resolve_wt,
             running_games, mem_status, mem_groups, mem_act, mem_trim, launch_game, skins_overview, skin_enable, skin_delete, skins_repair, install_skin_files, profiles_list, profile_save, profile_apply, profile_delete, export_all, import_all, applied_status, make_report, restart_app, backend_info, read_text, path_exists, open_path, pick_path, read_game_files, read_flight_model,
             read_game_file, game_version, level_ground, level_heights, apply_changes, list_backups,

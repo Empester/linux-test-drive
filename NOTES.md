@@ -61,7 +61,7 @@ How it was found: `coredumpctl` + `gdb` on the game's cores, `strings` on the co
 
 ## Window system (Wayland / X11)
 
-GTK fixes its backend before any window exists, so `main.rs::choose_backend` decides first: `TD3_BACKEND` (wayland | x11 | auto), else `"backend"` in settings.json (Settings > Look > Window System, then Restart to Apply), else auto. Auto = native Wayland in a Wayland session with X11 only as a fallback, and an explicit `GDK_BACKEND` in the environment is left alone. Checked in the running app (main window and Skin Browser): auto and wayland show no X client in `xlsclients`, x11 shows one. Qt is not offered: the shell is Tauri, which on Linux is GTK + WebKitGTK only.
+GTK fixes its backend before any window exists, so `main.rs::choose_backend` decides first: `TD3_BACKEND` (wayland | x11 | auto), else `"backend"` in settings.json (Settings > Look > Window System, then Restart to Apply), else auto. Auto = native Wayland in a Wayland session with X11 only as a fallback, and an explicit `GDK_BACKEND` in the environment is left alone. Checked in the running app (main window and Skin Browser): auto and wayland show no X client in `xlsclients`, x11 shows one. The default GTK shell uses Tauri/WebKitGTK. The optional Qt shell uses Qt 6 Widgets/WebEngine; both honor the same window-system setting.
 
 ## Skin Browser: downloads and the progress panel
 
@@ -166,3 +166,95 @@ file), **Report** (zip for mail@empester.com, home folder blanked).
 Dropping a .zip/.7z/.rar on the window installs it as a skin. A game update is noticed through the `sha_after` the
 backups already record, plus a size/mtime stamp of `aces.vromfs.bin` taken when the app last wrote files.
 Not built: a skin update check (the site offers no reliable version info) and a tray icon (left out on request).
+
+
+## Native toolkit selection (GTK / Qt)
+
+Settings > Look > Native Toolkit saves `shell` (`gtk` by default, or `qt`) in the existing settings file.
+Restart saves settings before replacing the process. `TD3_SHELL=gtk` is the recovery override.
+`src-tauri/src/runtime.rs` probes the optional Qt executable before starting it; missing libraries or missing
+package assets keep GTK usable. The selection happens before GTK initialization. Qt replaces the launcher
+with `exec`, and starts a GUI-independent `td3-host` over private stdin/stdout pipes (no local HTTP server).
+The Qt process tree has no GTK/WebKit process, and the GTK tree has no Qt worker or Chromium renderer.
+
+`native-qt/main.cpp` owns the native Qt window, Qt file dialogs, window controls, clipboard integration,
+file-drop events, streaming `td3file` scheme, and native Skin Browser. `bridge.js` adapts the existing
+frontend host interface at the boundary. All 63 app commands have matching handlers; game logic is still
+`td3-core`, including backups, terrain, databases, archives, profiles, diagnostics and memory actions.
+Only the local app origin receives the WebChannel bridge. The remote Skin Browser has no native IPC;
+its existing trusted URL routes and archive-host allow-list are retained. Browser profiles are separate
+because WebKit and Chromium cookie databases are incompatible; a site login may be needed after switching.
+
+RAM/storage decisions:
+
+- Keep GTK as the default. The Qt runtime is shared with the system, rather than bundled in the project.
+- Release Rust binaries strip symbols, retaining optimized game/terrain code. GTK executable: ~17 MiB
+  (previous build ~22 MiB); Qt wrapper ~137 KiB; Rust worker ~6.7 MiB; shared external frontend ~3.2 MiB.
+- Qt local UI has no HTTP disk cache. The remote profile is lazy, limits HTTP cache to 32 MiB, and is
+  destroyed after the page on close. Main and skin pages retain Chromium's normal process isolation.
+- Qt defaults to software rendering, Chromium low-end-device mode and V8 size-oriented optimization.
+  No heap hard limit, single-process mode, disabled sandbox, or disabled JavaScript JIT.
+  An explicit `QTWEBENGINE_CHROMIUM_FLAGS` overrides these defaults.
+- Large database replies bypass a redundant C++ JSON decode/encode, release receive-buffer capacity,
+  and return freed allocator pages after delivery. Video/image replies stream from QFile.
+- Two bounded Rust workers prevent unbounded thread creation; settings/profile writes serialize.
+  Minimized Qt pages freeze HTML task sources and resume on restore. Skin Browser closes on game start.
+
+Measured with `scripts/process_memory.py <pid>` (PSS across the full process tree, not summed RSS):
+Qt default-rendering test after repeated Settings/skin use ~924 MiB; software rendering alone ~676 MiB;
+software + low-end-device/V8 size mode ~596 MiB before the database-transport improvement.
+Final optimized Qt smoke run ~620 MiB immediately after closing the live Skin Browser; GTK startup screen ~338 MiB in this run. These are machine/workload observations, not RAM limits or
+proof that Qt is smaller than GTK. Browser startup, skins, caches, graphics drivers and timing change them.
+
+Verification: 46 existing core tests + binary-response base64 test; real pipe-protocol fixture checks
+settings/profiles, apply/backup/restore, invalid arguments and path escapes. Qt CDP smoke checks exercise
+Tools, database, picture scheme, GTK/Qt settings/persistence and the live native Skin Browser. Actual Settings button clicks also verify restart in both directions; a launcher regression for an empty candidate path was fixed during that check.
+`scripts/qt_smoke.cjs` needs no npm dependencies; it targets a test-only Qt process started with
+`QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9229`. `scripts/host_smoke.py <td3-host> <resource-dir>` creates
+its own game/data fixture. Use isolated HOME/TD3_DATA_DIR for GUI checks. Nothing tests by editing a live game.
+
+Research: Qt's [profile/cache API](https://doc.qt.io/qt-6.8/qwebengineprofile.html),
+[page lifecycle API](https://doc.qt.io/qt-6.8/qwebenginepage.html#lifecycleState-prop),
+[scheme job lifetime and streaming](https://doc.qt.io/qt-6.8/qwebengineurlrequestjob.html),
+[WebChannel transport](https://doc.qt.io/qt-6/qtwebchannel-javascript.html),
+[deployment](https://doc.qt.io/qt-6.8/qtwebengine-deploying.html),
+[rendering flags](https://doc.qt.io/qt-6/qtwebengine-debugging.html), and
+[V8 size optimization](https://chromium.googlesource.com/v8/v8/+/19a8a7fc414f67e146066fcdcfead3b57bf4e239/src/flags/flag-definitions.h).
+
+
+## Integrated KDE button artwork and app scrollbars
+
+`windowFrame=system` reads `kwinrc` under XDG_CONFIG_HOME (normally ~/.config) and resolves the installed
+Aurorae SVG theme under the XDG data directories. It does not add a native outer title bar, move toolbar
+actions, change the desktop configuration, or bundle user theme files. Both shells remain frameless.
+The existing app buttons keep their handlers and positions; CSS uses the installed theme's real center
+elements, configured dimensions and active/inactive text colors for normal/hover/pressed/inactive states.
+A resize-triggered native query switches maximize artwork to restore artwork. The Python standard-library
+reader runs once on startup through the shared Rust host and exits; no extra background service runs.
+Non-SVG KDecoration plugins cannot be embedded this way and leave the original working button art intact.
+The development-machine config selects Aurorae ChameleonDark; no user config contents are checked in.
+
+`frontend/assets/scrollbars.css` applies compact theme-colored, rounded scrollbars to all application scroll
+areas, including horizontal lists and nested dialogs, with hover/pressed states and no native arrow boxes.
+It is also injected into the Skin Browser. The previously hidden skin-preview grid scrollbar stays hidden.
+The old title bar, Help, Tools and Settings locations and the status area retain their original layout.
+
+
+## Accessories and opt-in notices
+
+The two popup notices are disabled when `data/accessories/preferences.json` is absent. The Accessories tab in
+Tools provides independent switches. Disabling removes existing notices/badges and stops their timers;
+in-flight replies check the enabled state before rendering. Preferences are atomically written separately
+from the React settings snapshot, so a later theme/profile save cannot restore a stale notification choice.
+Manual overview memory/game-status rows remain available when Tools is opened.
+
+`accessories.rs` also provides an on-demand storage scan (managed data folders, no symlink following,
+100,000-entry cap with a partial-result flag) and an append-only local test-drive notebook. The notebook
+writes JSON atomically under a mutex, rejects empty/oversized entries, and never silently drops old notes.
+The UI paginates notes in groups of 20; drafts remain in memory until explicitly saved. No game files are
+edited by either feature. The window-button hit areas now fill the title bar and center the original KDE
+SVG artwork at its configured dimensions, avoiding the previous top-aligned 30 px strip in a 40 px bar.
+
+Validation: 49 core tests plus the binary-response test pass. Deterministic browser fixtures exercise both
+notices under low-memory/reverted-file conditions: no notices or polling on default startup, independent
+opt-in/out, no stale badges, notebook saves, and an explicitly triggered storage scan.

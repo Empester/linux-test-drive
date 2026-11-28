@@ -7,7 +7,8 @@
   if (!inv) return;
   var MAIL = 'mail@empester.com';
   var scrim, list, timer = 0, wt = '', bad = false, told = '';
-  var memBox, skinBox, profBox;
+  var memBox, skinBox, profBox, tab='overview', tabs, notificationTimer=0, notices=false, changedToast;
+  var preferences=window.__accessoryPreferences;
 
   function h(tag, attrs, kids) {
     var e = document.createElement(tag);
@@ -86,7 +87,7 @@
     list = h('div', { class: 'setlist' });
     var dlg = h('div', { class: 'dlg narrow setdlg etdlg', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Tools' }, [
       h('div', { class: 'dlgh' }, [h('h2', { text: 'Tools' }), btn('Close', close)]),
-      h('div', { class: 'dlgb' }, [list])]);
+      h('div', { class: 'dlgb' }, [makeTabs(),list])]);
     scrim = h('div', { class: 'scrim', on: { mousedown: function (e) { if (e.target === scrim) close(); } } }, [dlg]);
     var p = host(); if (p === document.body) scrim.style.cssText = 'position:fixed;z-index:2147483000';
     p.appendChild(scrim);
@@ -101,9 +102,18 @@
   function esc(e) { if (e.key === 'Escape') close(); }
   function sync() { return inv('load_settings').then(function (s) { wt = (s && s.wtDir) || ''; }).catch(function () {}); }
 
+  function makeTabs() {
+    tabs=h('div',{class:'skin',role:'tablist','aria-label':'Tools sections'});
+    [['overview','Overview'],['accessories','Accessories']].forEach(function(t){
+      var b=btn(t[1],function(){tab=t[0];build();});b.setAttribute('role','tab');b.dataset.tab=t[0];tabs.appendChild(b);
+    });return tabs;
+  }
   function build() {
     if (!list) return;
+    clearInterval(timer);timer=0;
+    if(tabs)[].forEach.call(tabs.children,function(b){var on=b.dataset.tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
     list.textContent = '';
+    if(tab==='accessories'){buildAccessories();return;}
     var game = h('div', { class: 'setcard' });
     memBox = h('div', { class: 'setcard' }); skinBox = h('div', { class: 'setcard' }); profBox = h('div', { class: 'setcard' });
     list.appendChild(sec('Game')); list.appendChild(game);
@@ -114,6 +124,67 @@
     list.appendChild(sec('Bug report')); list.appendChild(reportBox());
     paintGame(game); paintMem(); paintSkins(); paintProfiles();
     timer = setInterval(function () { paintGame(game); paintMem(); }, 4000);
+  }
+
+  // ---- Accessories: opt-in notices, local test notes, and an on-demand disk footprint.
+  var draftTitle='',draftText='';
+  function buildAccessories() {
+    list.appendChild(sec('Notifications'));
+    var prefs=window.__accessoryPreferences;
+    function toggle(key,label,description) {
+      var b=btn('',function(){
+        b.disabled=true;
+        prefs.set(key,!prefs.get()[key]).then(function(p){paint(p);},function(e){note.textContent=msg(e);paint(prefs.get());}).then(function(){b.disabled=false;});
+      });
+      b.className='tog';b.setAttribute('aria-label',label);b.setAttribute('role','switch');
+      function paint(p){var on=p[key]===true;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('aria-pressed',String(on));}
+      paint(prefs?prefs.get():{});
+      b.disabled=true;if(prefs)prefs.ready.then(function(p){paint(p);b.disabled=false;});
+      b.addEventListener('click',function(){setTimeout(function(){if(prefs)paint(prefs.get());},0);});
+      var note=h('i',{text:description});
+      return h('div',{class:'setrow'},[h('span',{},[label,note]),b]);
+    }
+    list.appendChild(card([
+      toggle('lowMemoryNotice','Low-memory notifications','Show a notice when RAM is running low. Off by default.'),
+      toggle('gameChangedNotice','Game-change notifications','Notify when game updates replace applied files. Off by default.')
+    ]));
+    list.appendChild(sec('Test-drive notebook'));
+    var title=h('input',{type:'text',maxlength:'240',placeholder:'Vehicle / test name',value:draftTitle,'aria-label':'Test name',on:{input:function(){draftTitle=title.value;}}});
+    var text=h('textarea',{maxlength:'32768',placeholder:'Map, ammunition, range, handling, radar observations…',text:draftText,'aria-label':'Test observations',on:{input:function(){draftText=text.value;save.disabled=!text.value.trim();}}});
+    var noteStatus=h('div',{class:'setnote',role:'status'}),entries=h('div'),all=[],page=0;
+    function drawNotes(){
+      entries.textContent='';
+      if(!all.length){entries.appendChild(empty('No saved tests yet. Notes stay in this app’s data folder.'));return;}
+      all.slice(page*20,page*20+20).forEach(function(n){
+        var d=h('details',{style:'padding:10px 12px;border-top:1px solid var(--line)'});
+        d.appendChild(h('summary',{text:n.title+' · '+new Date(n.created).toLocaleString(),style:'cursor:pointer;font-size:12px'}));
+        d.appendChild(h('div',{text:n.text,style:'white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;padding-top:8px'}));entries.appendChild(d);
+      });
+      if(all.length>20){var prev=btn('Previous',function(){page--;drawNotes();}),next=btn('Next',function(){page++;drawNotes();});prev.disabled=page===0;next.disabled=(page+1)*20>=all.length;entries.appendChild(row('Page '+(page+1)+' of '+Math.ceil(all.length/20),'',[prev,next]));}
+    }
+    function loadNotes(){return inv('accessory_notes').then(function(ns){all=ns;page=0;drawNotes();},function(e){noteStatus.textContent=msg(e);});}
+    var save=btn('Save Note',function(){
+      if(!text.value.trim())return;save.disabled=true;noteStatus.textContent='';
+      inv('accessory_save_note',{title:title.value,text:text.value,wt:wt}).then(function(){
+        draftTitle='';draftText='';title.value='';text.value='';save.disabled=true;noteStatus.textContent='Saved locally.';loadNotes();
+      },function(e){save.disabled=false;noteStatus.textContent=msg(e);});
+    },'');save.disabled=!draftText.trim();
+    list.appendChild(card([h('div',{class:'setrow',style:'flex-direction:column;align-items:stretch'},[title,text]),row('Keep a record of test results','Saved independently of your mission and settings.',[save]),noteStatus,entries]));
+    loadNotes();
+    list.appendChild(sec('Storage inspector'));
+    var result=h('div'),status=h('div',{class:'setnote',role:'status'});
+    function size(bytes){return bytes>=1073741824?(bytes/1073741824).toFixed(2)+' GB':bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':bytes>=1024?(bytes/1024).toFixed(1)+' KB':bytes+' B';}
+    var scan=btn('Scan App Data',function(){
+      scan.disabled=true;status.textContent='Scanning app data folders…';
+      inv('accessory_storage').then(function(s){
+        scan.disabled=false;result.textContent='';status.textContent='App data folders: '+size(s.total_bytes)+(s.truncated?' · partial result (scan limit reached)':'');
+        s.items.filter(function(x){return x.files>0;}).sort(function(a,b){return b.bytes-a.bytes;}).forEach(function(x){
+          var item=row(x.name,size(x.bytes)+' · '+x.files+' files',[btn('Open Folder',function(){inv('open_path',{path:x.path}).catch(function(e){status.textContent=msg(e);});})]);
+          item.firstChild.appendChild(h('div',{class:'etbar'},[h('b',{style:'width:'+(s.total_bytes?Math.round(x.bytes/s.total_bytes*100):0)+'%'})]));result.appendChild(item);
+        });
+      },function(e){scan.disabled=false;status.textContent=msg(e);});
+    });
+    list.appendChild(card([row('See where app storage goes','Pictures, backups, browser caches, downloads and notes.',[scan]),status,result]));
   }
 
   // ---- Game
@@ -279,14 +350,17 @@
 
   // ---- game update notice (on start and every 5 minutes: a few small file reads)
   function check() {
-    if (!wt) return;
+    if (!notices || !wt) return;
     inv('applied_status', { wt: wt }).then(function (s) {
+      if(!notices)return;
       bad = s.tracked > 0 && (s.reverted.length > 0 || s.game_changed);
       place();
       var key = bad ? s.reverted.join('|') + s.game_changed : '';
       if (bad && key !== told && !scrim) {
         told = key;
-        toast('War Thunder changed since your last edit' + (s.reverted.length ? ': ' + s.reverted.length + ' edited file' + (s.reverted.length > 1 ? 's' : '') + ' went back to the original' : '') + '. Open the vehicle and apply again.', '', [['Details', open]], 0);
+        if(changedToast)changedToast.remove();
+        changedToast=toast('War Thunder changed since your last edit' + (s.reverted.length ? ': ' + s.reverted.length + ' edited file' + (s.reverted.length > 1 ? 's' : '') + ' went back to the original' : '') + '. Open the vehicle and apply again.', '', [['Details', open]], 0);
+        changedToast.setAttribute('data-accessory-notice','game-change');
       }
       if (!bad) told = '';
     }).catch(function () {});
@@ -294,9 +368,14 @@
 
   function start() {
     watchBar(); drag();
-    sync().then(function () { setTimeout(check, 3000); });
-    setInterval(function () { sync().then(check); }, 300000);
-    window.__etools = { open: open, drop: drop };
+    sync();
+    if(preferences)preferences.subscribe(function(p){
+      var next=p.gameChangedNotice===true;if(next===notices)return;notices=next;
+      clearInterval(notificationTimer);notificationTimer=0;
+      if(notices){sync().then(check);notificationTimer=setInterval(function(){sync().then(check);},300000);}
+      else{bad=false;told='';if(changedToast){changedToast.remove();changedToast=null;}place();}
+    });
+    window.__etools = { open: open, drop: drop, accessories:function(){tab='accessories';if(scrim)build();else open();} };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -4,6 +4,8 @@
 (function () {
   var inv = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
   if (!inv) return;
+  var enabled=false,timer=0;
+  var preferences=window.__accessoryPreferences;
   var NEED = 4500;            // MB the game needs to start comfortably (free RAM plus a little swap)
   var el, shownFor = '', quietUntil = 0;
 
@@ -13,6 +15,7 @@
     if (!el) {
       el = document.createElement('div');
       el.setAttribute('role', 'status');
+      el.setAttribute('data-accessory-notice','memory');
       el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:2147483000;max-width:min(520px,calc(100vw - 32px));display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;font:13px/1.45 system-ui,sans-serif;color:var(--fg,#fff);background:var(--panel,#1b1e3d);border:1px solid var(--line2,rgba(255,255,255,.25));box-shadow:0 12px 36px rgba(0,0,0,.45)';
       var t = document.createElement('div'); t.style.flex = '1'; el.appendChild(t);
       var x = document.createElement('button');
@@ -26,10 +29,12 @@
     el.style.borderColor = level === 'bad' ? 'var(--bad,#ff6b7d)' : 'var(--exp,#e8a33d)';
     el.hidden = false;
   }
-  function hide() { if (el) el.hidden = true; shownFor = ''; }
+  function hide() { if (el) {el.remove();el=null;} shownFor = ''; }
 
   function tick() {
+    if(!enabled)return;
     Promise.all([inv('mem_status'), inv('running_games')]).then(function (r) {
+      if(!enabled)return;
       var m = r[0], playing = r[1] && r[1].length > 0;
       var swapLeft = Math.min(m.swap_free_mb, 1024);          // swap is slow: only a little of it counts
       var room = m.available_mb + swapLeft;
@@ -51,6 +56,9 @@
     }).catch(function () { /* the app is closing or the page is a preview: nothing to say */ });
   }
 
-  setTimeout(tick, 4000);
-  setInterval(tick, 20000);
+  if(preferences)preferences.subscribe(function(p){
+    var next=p.lowMemoryNotice===true;if(next===enabled)return;enabled=next;
+    clearInterval(timer);timer=0;
+    if(enabled){tick();timer=setInterval(tick,20000);}else{hide();}
+  });
 })();

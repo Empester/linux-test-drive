@@ -2,7 +2,9 @@
 //! observable behaviour (see ../../NOTES.md). Pure Rust, no GUI dependencies, so it builds
 //! and tests without WebKit.
 
+pub mod accessories;
 pub mod backup;
+pub mod decorations;
 pub mod fsx;
 pub mod game;
 pub mod legacy;

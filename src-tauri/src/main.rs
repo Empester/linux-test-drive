@@ -86,8 +86,161 @@ fn resolve_wt(path: String) -> R<String> {
     for line in td3_core::legacy::migrate_game_files(&root) {
         eprintln!("repaired {root}: moved to the Empester names: {line}");
     }
+    let n = backup::fix_skin_paths(&root);
+    if n > 0 {
+        eprintln!("repaired {root}: user-skin texture paths fixed in {n} file(s)");
+    }
+    let n = backup::sync_aliases(&root);
+    if n > 0 {
+        eprintln!("repaired {root}: {n} path spelling(s) now resolve exactly as the game files write them");
+    }
     Ok(root)
 }
+#[derive(Serialize)]
+struct Mem {
+    total_mb: u64,
+    available_mb: u64,
+    swap_total_mb: u64,
+    swap_free_mb: u64,
+}
+
+/// What the machine has left (from `/proc/meminfo`): War Thunder alone peaks around 4 GB, and the
+/// system's out-of-memory killer ends it without a word when there is less.
+fn parse_meminfo(text: &str) -> Mem {
+    let kb = |key: &str| -> u64 {
+        text.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix(':')?.split_whitespace().next()?.parse::<u64>().ok()).unwrap_or(0)
+    };
+    Mem { total_mb: kb("MemTotal") / 1024, available_mb: kb("MemAvailable") / 1024, swap_total_mb: kb("SwapTotal") / 1024, swap_free_mb: kb("SwapFree") / 1024 }
+}
+
+#[tauri::command]
+fn mem_status() -> Mem {
+    parse_meminfo(&std::fs::read_to_string("/proc/meminfo").unwrap_or_default())
+}
+
+// ---- Tools panel ----
+#[tauri::command]
+async fn launch_game(wt: String) -> R<String> {
+    if !wt::running_games().is_empty() {
+        return Err("War Thunder is already running.".into());
+    }
+    blocking(move || td3_core::tools::launch_game(&wt)).await
+}
+#[tauri::command]
+async fn skins_overview(wt: String) -> R<Vec<td3_core::tools::SkinInfo>> {
+    blocking(move || td3_core::tools::skins_overview(&wt)).await
+}
+#[tauri::command]
+fn skin_enable(wt: String, folder: String, enable: bool) -> R<()> {
+    td3_core::tools::skin_enable(&wt, &folder, enable)
+}
+#[tauri::command]
+fn skin_delete(wt: String, folder: String) -> R<()> {
+    td3_core::tools::skin_delete(&wt, &folder)
+}
+#[tauri::command]
+async fn skins_repair(wt: String) -> R<usize> {
+    blocking(move || Ok(td3_core::tools::skins_repair(&wt))).await
+}
+/// Skin archives dropped on the window: installs each one, returns the folders (or the reason) per file.
+#[tauri::command]
+async fn install_skin_files(p: State<'_, Paths>, wt: String, files: Vec<String>) -> R<Vec<serde_json::Value>> {
+    let tmp = p.data_dir.join("td3tmp");
+    blocking(move || {
+        let mut out = vec![];
+        for f in files {
+            let ext = Path::new(&f).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+            if !["zip", "7z", "rar"].contains(&ext.as_str()) {
+                out.push(serde_json::json!({ "file": f, "error": "Not a skin archive (zip, 7z or rar)." }));
+                continue;
+            }
+            match skins::install_archive(&wt, Path::new(&f), &tmp) {
+                Ok(folder) => out.push(serde_json::json!({ "file": f, "folder": folder })),
+                Err(e) => out.push(serde_json::json!({ "file": f, "error": e })),
+            }
+        }
+        td3_core::tools::skins_repair(&wt);
+        Ok(out)
+    })
+    .await
+}
+#[tauri::command]
+fn profiles_list(p: State<'_, Paths>) -> Vec<String> {
+    td3_core::tools::profiles_list(&p)
+}
+#[tauri::command]
+fn profile_save(p: State<'_, Paths>, name: String) -> R<String> {
+    td3_core::tools::profile_save(&p, &name)
+}
+#[tauri::command]
+fn profile_apply(p: State<'_, Paths>, name: String) -> R<()> {
+    td3_core::tools::profile_apply(&p, &name)
+}
+#[tauri::command]
+fn profile_delete(p: State<'_, Paths>, name: String) -> R<()> {
+    td3_core::tools::profile_delete(&p, &name)
+}
+#[tauri::command]
+fn export_all(p: State<'_, Paths>) -> R<String> {
+    td3_core::tools::export_all(&p).map(|f| f.to_string_lossy().into_owned())
+}
+#[tauri::command]
+fn import_all(p: State<'_, Paths>, file: String) -> R<usize> {
+    td3_core::tools::import_all(&p, Path::new(&file))
+}
+#[tauri::command]
+async fn applied_status(p: State<'_, Paths>, wt: String) -> R<td3_core::tools::AppliedStatus> {
+    let p = p.inner().clone();
+    blocking(move || td3_core::tools::applied_status(&p, &wt)).await
+}
+#[tauri::command]
+async fn make_report(p: State<'_, Paths>, wt: String, note: String) -> R<String> {
+    let p = p.inner().clone();
+    blocking(move || td3_core::tools::diagnostics(&p, &wt, &note).map(|f| f.to_string_lossy().into_owned())).await
+}
+
+/// Which programs hold the most memory (this app's own processes are one entry), for the Memory panel.
+#[tauri::command]
+fn mem_groups() -> Vec<td3_core::mem::Group> {
+    td3_core::mem::top_groups(Path::new("/proc"), unsafe { libc::getuid() }, std::process::id(), 10)
+}
+
+/// close = ask the program to quit; otherwise mark it as the first to be ended if memory runs out.
+#[tauri::command]
+fn mem_act(name: String, close: bool) -> R<usize> {
+    td3_core::mem::act_on(Path::new("/proc"), unsafe { libc::getuid() }, std::process::id(), &name, close)
+}
+
+#[tauri::command]
+fn mem_trim() {
+    td3_core::mem::trim();
+}
+
+/// A window without a title bar still gets GTK's rounded top corners and shadow margin; the page fills the window
+/// and is square, so the corners showed as black dots. Square them off for every window of the app.
+fn square_corners() {
+    use gtk::prelude::CssProviderExt;
+    let css = gtk::CssProvider::new();
+    if css.load_from_data(b"window, window.background, decoration { border-radius: 0; box-shadow: none; margin: 0; }").is_ok() {
+        if let Some(screen) = gtk::gdk::Screen::default() {
+            gtk::StyleContext::add_provider_for_screen(&screen, &css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
+    }
+}
+
+/// Tell WebKit to look after its own memory: it releases caches and collects garbage once the web process passes a
+/// third of this limit (the default limit is half the machine's RAM, which a 8 GB PC with a game never reaches).
+fn tune_webkit() {
+    if gtk::init().is_err() {
+        return;
+    }
+    use webkit2gtk::MemoryPressureSettings;
+    let mut s = MemoryPressureSettings::new();
+    s.set_memory_limit(384);
+    s.set_poll_interval(15.0);
+    webkit2gtk::WebsiteDataManager::set_memory_pressure_settings(&mut s);
+}
+
 #[tauri::command]
 fn running_games() -> Vec<String> {
     wt::running_games()
@@ -105,6 +258,45 @@ fn path_exists(path: String) -> bool {
 #[tauri::command]
 fn open_path(path: String) -> R<()> {
     td3_core::open_path(&path)
+}
+
+/// Folder / file picker. Prefers `kdialog` (KDE's own file dialog, the one Dolphin shows) on a KDE desktop and
+/// falls back to the toolkit dialog everywhere else. Returns None when the user cancels.
+#[tauri::command]
+fn pick_path(app: tauri::AppHandle, directory: bool, title: String, filter_name: Option<String>, extensions: Option<Vec<String>>) -> R<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let kde = std::env::var("XDG_CURRENT_DESKTOP").map(|d| d.to_uppercase().contains("KDE")).unwrap_or(false)
+        || std::env::var("KDE_FULL_SESSION").is_ok();
+    if kde && std::env::var("TD3_PICKER").map(|v| v != "gtk").unwrap_or(true) {
+        let start = std::env::var("HOME").unwrap_or_else(|_| "/".into());
+        let mut c = std::process::Command::new("kdialog");
+        if directory {
+            c.args(["--getexistingdirectory", &start]);
+        } else {
+            let exts = extensions.clone().unwrap_or_default().iter().map(|e| format!("*.{e}")).collect::<Vec<_>>().join(" ");
+            let filter = if exts.is_empty() { "*|All files".to_string() } else { format!("{exts}|{}", filter_name.clone().unwrap_or_else(|| "Files".into())) };
+            c.args(["--getopenfilename", &start, &filter]);
+        }
+        c.args(["--title", &title]);
+        if let Ok(o) = c.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output() {
+            // 0 = chosen, 1 = cancelled; anything else means kdialog itself failed, so try the other dialog
+            match o.status.code() {
+                Some(0) => {
+                    let p = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                    return Ok(if p.is_empty() { None } else { Some(p) });
+                }
+                Some(1) => return Ok(None),
+                _ => {}
+            }
+        }
+    }
+    let mut b = app.dialog().file().set_title(&title);
+    if let Some(ex) = &extensions {
+        let refs: Vec<&str> = ex.iter().map(|s| s.as_str()).collect();
+        b = b.add_filter(filter_name.unwrap_or_else(|| "Files".into()), &refs);
+    }
+    let r = if directory { b.blocking_pick_folder() } else { b.blocking_pick_file() };
+    Ok(r.map(|p| p.to_string()))
 }
 
 // ---- game data ----
@@ -137,7 +329,12 @@ fn level_heights(wt: String, level: String, pts: Vec<(f64, f64)>) -> R<Vec<f64>>
 #[tauri::command]
 async fn apply_changes(p: State<'_, Paths>, wt: String, label: String, changes: Vec<Change>) -> R<String> {
     let p = p.inner().clone();
-    blocking(move || backup::apply_changes(&p, &wt, &label, &changes)).await
+    blocking(move || {
+        let id = backup::apply_changes(&p, &wt, &label, &changes)?;
+        td3_core::tools::remember_game(&p, &wt);
+        Ok(id)
+    })
+    .await
 }
 #[tauri::command]
 fn list_backups(p: State<'_, Paths>) -> R<Vec<BackupInfo>> {
@@ -280,7 +477,9 @@ fn skin_download(app: AppHandle, wt: String, tmp: PathBuf, url: String) {
         });
         let res = res.and_then(|file| {
             say(format!("window.__a3&&window.__a3.stage({id},'install')"));
-            skins::install_archive(&wt, &file, &tmp)
+            let folder = skins::install_archive(&wt, &file, &tmp)?;
+            td3_core::tools::skins_repair(&wt);
+            Ok(folder)
         });
         let _ = std::fs::remove_dir_all(&dir);
         BUSY.lock().unwrap().retain(|u| u != &url);
@@ -571,12 +770,60 @@ fn data_dir() -> PathBuf {
     })
 }
 
+/// Which window system GTK uses. Decided before any window exists: `TD3_BACKEND` (wayland | x11 | auto),
+/// else the "backend" saved in settings.json, else auto. Auto means Wayland in a Wayland session (falling back to
+/// X11 only if that fails) and leaves an explicit `GDK_BACKEND` from the environment alone.
+fn choose_backend(data_dir: &Path) -> &'static str {
+    let saved = std::fs::read_to_string(data_dir.join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v["backend"].as_str().map(str::to_owned));
+    let want = std::env::var("TD3_BACKEND").ok().or(saved).unwrap_or_default().to_ascii_lowercase();
+    pick_backend(&want, std::env::var_os("WAYLAND_DISPLAY").is_some(), std::env::var_os("GDK_BACKEND").is_some())
+}
+
+fn pick_backend(want: &str, wayland_session: bool, gdk_set: bool) -> &'static str {
+    match want {
+        "x11" => "x11",
+        "wayland" if wayland_session => "wayland",
+        _ if gdk_set && want != "wayland" => "env",
+        _ if wayland_session => "wayland,x11",
+        _ => "env",
+    }
+}
+
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    app.restart();
+}
+
+/// What the running app uses (for the Settings row): the setting, and whether the session offers Wayland at all.
+#[tauri::command]
+fn backend_info() -> serde_json::Value {
+    serde_json::json!({
+        "active": std::env::var("GDK_BACKEND").unwrap_or_default(),
+        "waylandSession": std::env::var_os("WAYLAND_DISPLAY").is_some(),
+    })
+}
+
 fn main() {
     let data_dir = data_dir();
     let _ = std::fs::create_dir_all(&data_dir);
     // GTK, WebKit, GStreamer and the GPU driver keep caches under XDG_CACHE_HOME: keep them in the app's folder too
     // (set before any thread or window exists)
     unsafe { std::env::set_var("XDG_CACHE_HOME", data_dir.join("cache")) };
+    let backend = choose_backend(&data_dir);
+    if backend != "env" {
+        unsafe { std::env::set_var("GDK_BACKEND", backend) };
+    }
+    // Mesa's gbm library corrupts memory when a web view process shuts down (a crash report each time a window
+    // closes). WebKit's shared-memory renderer never touches it; the interface does not need the GPU path.
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
+    }
+    // this app and its web engines go first if the system runs out of memory, never the game
+    td3_core::mem::prefer_to_be_ended_first();
+    tune_webkit();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .register_uri_scheme_protocol("td3file", |_ctx, req| serve_file(&req))
@@ -608,8 +855,28 @@ fn main() {
                 }
             }
             let webview = paths.data_dir.join("webview");
+            // War Thunder starting: give its memory back first. The Skin Browser is a second web engine
+            // (about 260 MB) and the game gets killed by the system when memory runs out.
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    let mut was = false;
+                    loop {
+                        std::thread::sleep(std::time::Duration::from_secs(3));
+                        let now = !wt::running_games().is_empty();
+                        if now && !was {
+                            if let Some(w) = handle.get_webview_window(SKIN_LABEL) {
+                                let _ = w.close();
+                            }
+                            let _ = handle.emit("game-started", true);
+                        }
+                        was = now;
+                    }
+                });
+            }
             app.manage(paths);
             app.manage(Pics(AtomicBool::new(false)));
+            square_corners();
             let _win = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
                 .title("Empester Test Drive 1.0 Linux")
                 .inner_size(1366.0, 860.0)
@@ -632,7 +899,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             app_paths, find_database, find_dev_database, check_db_update, install_db_update,
             check_dev_db_update, install_dev_db_update, find_wt, find_dev_server, check_wt, resolve_wt,
-            running_games, read_text, path_exists, open_path, read_game_files, read_flight_model,
+            running_games, mem_status, mem_groups, mem_act, mem_trim, launch_game, skins_overview, skin_enable, skin_delete, skins_repair, install_skin_files, profiles_list, profile_save, profile_apply, profile_delete, export_all, import_all, applied_status, make_report, restart_app, backend_info, read_text, path_exists, open_path, pick_path, read_game_files, read_flight_model,
             read_game_file, game_version, level_ground, level_heights, apply_changes, list_backups,
             clear_old_backups, restore_backup, install_missing, install_map, load_settings,
             save_settings, copy_background, remove_background, find_previews, pictures_status,
@@ -641,4 +908,30 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Empester Test Drive 1.0 Linux");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backend_choice() {
+        assert_eq!(pick_backend("", true, false), "wayland,x11"); // default: Wayland, X11 only as a fallback
+        assert_eq!(pick_backend("auto", true, false), "wayland,x11");
+        assert_eq!(pick_backend("wayland", true, true), "wayland"); // an explicit choice beats the environment
+        assert_eq!(pick_backend("x11", true, false), "x11");
+        assert_eq!(pick_backend("", true, true), "env"); // the user's own GDK_BACKEND stands in auto
+        assert_eq!(pick_backend("wayland", false, false), "env"); // no Wayland session: nothing to force
+        assert_eq!(pick_backend("", false, false), "env");
+    }
+
+    #[test]
+    fn meminfo_is_read_in_megabytes() {
+        let m = parse_meminfo("MemTotal:        7810312 kB\nMemFree:          543000 kB\nMemAvailable:    2220000 kB\nSwapCached:         1 kB\nSwapTotal:       4194300 kB\nSwapFree:          24000 kB\n");
+        assert_eq!((m.total_mb, m.available_mb, m.swap_total_mb, m.swap_free_mb), (7627, 2167, 4095, 23));
+        let none = parse_meminfo("");
+        assert_eq!((none.total_mb, none.available_mb), (0, 0));
+        // SwapCached must not be mistaken for SwapTotal and so on
+        assert_eq!(parse_meminfo("SwapCached: 99999 kB\n").swap_total_mb, 0);
+    }
 }

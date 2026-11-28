@@ -43,7 +43,7 @@ fn check_allowed(path: &str) -> Res<()> {
 /// War Thunder's engine asks for `content/pkg_local/gamedata/…` (lowercase `gamedata`), exactly as it
 /// does for its vromf files. Windows doesn't care about case; on Linux a folder spelled `gameData`
 /// is invisible to the game, which then reports e.g. `unknown subclass '' in 'tankModels/…'`.
-fn canon(path: &str) -> String {
+pub(crate) fn canon(path: &str) -> String {
     let p = path.replace('\\', "/");
     let mut parts: Vec<&str> = p.split('/').collect();
     if parts.len() > 2 && parts[0].eq_ignore_ascii_case("content") && parts[1].eq_ignore_ascii_case("pkg_local") && parts[2].eq_ignore_ascii_case("gamedata") {
@@ -56,7 +56,9 @@ fn merge_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for e in std::fs::read_dir(src)?.flatten() {
         let to = dst.join(e.file_name());
-        if e.path().is_dir() {
+        if e.file_type().is_ok_and(|t| t.is_symlink()) {
+            std::fs::remove_file(e.path())?; // an alias link, never real data
+        } else if e.path().is_dir() {
             merge_dir(&e.path(), &to)?;
         } else if !to.exists() {
             std::fs::rename(e.path(), &to).or_else(|_| std::fs::copy(e.path(), &to).and_then(|_| std::fs::remove_file(e.path())))?;
@@ -75,11 +77,200 @@ pub fn fix_pkg_local_case(wt: &str) -> bool {
     let mut moved = false;
     for e in rd.flatten() {
         let n = e.file_name().to_string_lossy().into_owned();
-        if n != "gamedata" && n.eq_ignore_ascii_case("gamedata") && e.path().is_dir() {
+        // a real folder spelled differently (a symlink is our own alias for it, see `sync_aliases`)
+        let real = e.file_type().is_ok_and(|t| t.is_dir());
+        if n != "gamedata" && n.eq_ignore_ascii_case("gamedata") && real {
             moved |= merge_dir(&e.path(), &base.join("gamedata")).is_ok();
         }
     }
     moved
+}
+
+/// `"UserSkins\Name\file.dds"` -> `"UserSkins/Name/file.dds"` inside quoted strings only. The Windows app
+/// wrote backslashes; on Linux they are part of a file name, so the skin's textures could never be found.
+fn fix_skin_slashes(text: &str) -> Option<String> {
+    if !text.contains("UserSkins\\") {
+        return None;
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("\"UserSkins\\") {
+        let (head, tail) = rest.split_at(i + 1); // keep the opening quote
+        out.push_str(head);
+        let end = tail.find(['"', '\n']).unwrap_or(tail.len());
+        out.push_str(&tail[..end].replace('\\', "/"));
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    (out != text).then_some(out)
+}
+
+/// Repair vehicle files an earlier build wrote with Windows skin paths. Returns the files fixed.
+pub fn fix_skin_paths(wt: &str) -> usize {
+    let mut files = vec![];
+    collect_blk(&Path::new(wt).join("content").join("pkg_local"), 0, &mut files);
+    collect_blk(&Path::new(wt).join("UserMissions"), 0, &mut files);
+    let mut n = 0;
+    for f in files {
+        if !std::fs::metadata(&f).is_ok_and(|m| m.len() < 8 << 20) {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&f) else { continue };
+        let Ok(text) = String::from_utf8(bytes) else { continue };
+        if let Some(fixed) = fix_skin_slashes(&text) {
+            if write_atomic(&f, &fixed).is_ok() {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// Every `gamedata/….blk` path found in a text, whatever the case of `gamedata` (also inside
+/// `#/develop/gameBase/gamedata/…`), without the `.blk` extension check being case-sensitive.
+fn blk_refs(text: &str, out: &mut std::collections::BTreeSet<String>) {
+    let low = text.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(i) = low[from..].find("gamedata/") {
+        let start = from + i;
+        let mut end = start;
+        for (k, c) in text[start..].char_indices() {
+            if c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '/' | '-') {
+                end = start + k + c.len_utf8();
+            } else {
+                break;
+            }
+        }
+        let r = &text[start..end];
+        if r.to_ascii_lowercase().ends_with(".blk") {
+            out.insert(r.to_string());
+        }
+        from = end.max(start + 9);
+    }
+}
+
+fn collect_blk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    if depth > 8 {
+        return;
+    }
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_symlink() {
+            continue; // our own aliases: the real files are visited under their real names
+        }
+        if t.is_dir() {
+            collect_blk(&e.path(), depth + 1, out);
+        } else if e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("blk")) {
+            out.push(e.path());
+        }
+    }
+}
+
+/// The real file for `rel` under `root` when any spelling of its folders leads to it (two folders that
+/// differ only by case can exist side by side, so every match is tried, not just the first).
+fn find_any_case(dir: &Path, comps: &[&str]) -> Option<PathBuf> {
+    let (first, rest) = comps.split_first()?;
+    for e in std::fs::read_dir(dir).ok()?.flatten() {
+        if !e.file_name().to_string_lossy().eq_ignore_ascii_case(first) {
+            continue;
+        }
+        let path = e.path();
+        if rest.is_empty() {
+            if path.is_file() {
+                return Some(path);
+            }
+        } else if e.file_type().is_ok_and(|t| t.is_symlink()) {
+            continue; // aliases lead to folders that are visited under their real names
+        } else if path.is_dir() {
+            if let Some(f) = find_any_case(&path, rest) {
+                return Some(f);
+            }
+        }
+    }
+    None
+}
+
+/// Make `rel` (a path under `root`, written by the app inside a `.blk` file) resolve **exactly as
+/// spelled**. The game opens the text it finds in the files verbatim and Linux is case-sensitive, so a
+/// reference to `gameData/Weapons/…` is invisible when the folder is called `gamedata`; the game then
+/// logs `invalid blk '…'` and dereferences the missing weapon. Returns true when a link was made.
+#[cfg(unix)]
+fn ensure_exact(root: &Path, rel: &str) -> bool {
+    use std::os::unix::fs::symlink;
+    let parts: Vec<&str> = rel.split('/').filter(|c| !c.is_empty()).collect();
+    let Some(real) = find_any_case(root, &parts) else {
+        return false; // not one of ours (a stock game file the vromf provides)
+    };
+    let exact = root.join(rel);
+    if exact.is_file() {
+        return false;
+    }
+    let mut cur = root.to_path_buf();
+    let mut made = false;
+    for (i, comp) in parts.iter().enumerate() {
+        let want = cur.join(comp);
+        if want.symlink_metadata().is_ok() {
+            cur = want;
+            continue;
+        }
+        let last = i + 1 == parts.len();
+        let found = std::fs::read_dir(&cur).ok().and_then(|rd| rd.flatten().find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(comp)));
+        match found {
+            // the folder exists under another spelling: the alias points at it
+            Some(f) if !last => {
+                if symlink(f.file_name(), &want).is_err() {
+                    return made;
+                }
+                made = true;
+                cur = want;
+            }
+            _ => {
+                // the folder this spelling needs holds other files (two spellings of one folder
+                // exist): link this one file to the real one
+                if last {
+                    return symlink(&real, &want).is_ok() || made;
+                }
+                if std::fs::create_dir(&want).is_err() {
+                    return made;
+                }
+                made = true;
+                cur = want;
+            }
+        }
+    }
+    made
+}
+#[cfg(not(unix))]
+fn ensure_exact(_root: &Path, _rel: &str) -> bool {
+    false
+}
+
+/// Keep every path the app wrote into the game's files resolvable under the exact spelling used (see
+/// `ensure_exact`), and drop alias links whose target is gone. Cheap, idempotent. Returns links made.
+pub fn sync_aliases(wt: &str) -> usize {
+    let root = Path::new(wt).join("content").join("pkg_local");
+    if !root.is_dir() {
+        return 0;
+    }
+    // dangling aliases (the restore removed what they pointed at)
+    for e in std::fs::read_dir(&root).into_iter().flatten().flatten() {
+        if e.file_type().is_ok_and(|t| t.is_symlink()) && !e.path().exists() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let mut files = vec![];
+    collect_blk(&root, 0, &mut files);
+    collect_blk(&Path::new(wt).join("UserMissions"), 0, &mut files);
+    let mut refs = std::collections::BTreeSet::new();
+    for f in files {
+        // only small text files: the app's own files are well under this
+        if std::fs::metadata(&f).is_ok_and(|m| m.len() < 8 << 20) {
+            if let Ok(t) = std::fs::read(&f) {
+                blk_refs(&String::from_utf8_lossy(&t), &mut refs);
+            }
+        }
+    }
+    refs.iter().filter(|r| ensure_exact(&root, r)).count()
 }
 
 fn norm(s: &str) -> String {
@@ -185,6 +376,7 @@ pub fn apply_changes(p: &Paths, wt: &str, label: &str, changes: &[Change]) -> Re
             return Err(e);
         }
     }
+    sync_aliases(wt);
     Ok(id)
 }
 
@@ -236,6 +428,7 @@ pub fn restore_backup(p: &Paths, id: &str) -> Res<usize> {
         }
     }
     let _ = std::fs::remove_dir_all(&dir);
+    sync_aliases(&info.wt);
     Ok(info.files.len())
 }
 
@@ -251,6 +444,7 @@ pub fn install_missing(wt: &str, files: &[Change]) -> Res<Vec<String>> {
             out.push(f.path.clone());
         }
     }
+    sync_aliases(wt);
     Ok(out)
 }
 
@@ -305,6 +499,14 @@ pub fn heal_install(p: &Paths, wt: &str) -> Vec<String> {
     }
     for line in crate::legacy::migrate_game_files(wt) {
         did.push(format!("moved to the Empester names: {line}"));
+    }
+    let n = fix_skin_paths(wt);
+    if n > 0 {
+        did.push(format!("fixed user-skin texture paths in {n} file(s)"));
+    }
+    let n = sync_aliases(wt);
+    if n > 0 {
+        did.push(format!("made {n} path spelling(s) resolve exactly as the game files write them"));
     }
     let installed = resolve_ci(Path::new(wt), "content/pkg_local/levels/Empester_Testdrive.blk").map(|f| f.exists()).unwrap_or(false);
     if installed {
@@ -463,6 +665,91 @@ mod tests {
         std::fs::write(lv.join("Empester_Testdrive_Air.bin"), "damaged").unwrap();
         assert!(install_map(&p, &wt, true).unwrap().contains(&"Empester_Testdrive_Air.bin".to_string()));
         assert_eq!(std::fs::read_to_string(lv.join("Empester_Testdrive_Air.bin")).unwrap(), "sky");
+    }
+
+    /// The air crash: a unit file says `gameData/Weapons/empester/…` (capital D), the game opens that
+    /// exact text and Linux can't find it under `gamedata`, so the game logs `invalid blk` and crashes.
+    #[test]
+    fn paths_written_inside_files_resolve_exactly_as_spelled() {
+        let (_d, p, wt) = setup();
+        let pk = Path::new(&wt).join("content/pkg_local");
+        let unit = "weapons {\n  blk:t = \"gameData/Weapons/empester/empester_light_0.blk\"\n  blk:t = \"gameData/Weapons/rocketGuns/empester/empester_cm_0.blk\"\n  gun:t = \"gameData/weapons/empester/empester_ground_gun.blk\"\n  stock:t = \"gamedata/weapons/rocketGuns/su_r_73.blk\"\n}\ninclude \"#/develop/gameBase/gamedata/Weapons/empester/empester_nuke_cannon.blk\"\n";
+        apply_changes(&p, &wt, "air", &[
+            ch("content/pkg_local/gameData/flightModels/empester_air_player.blk", None, unit),
+            ch("content/pkg_local/gameData/Weapons/empester/empester_light_0.blk", None, "light"),
+            ch("content/pkg_local/gameData/Weapons/rocketGuns/empester/empester_cm_0.blk", None, "cm"),
+            ch("content/pkg_local/gameData/weapons/empester/empester_ground_gun.blk", None, "gun"),
+            ch("content/pkg_local/gameData/Weapons/empester/empester_nuke_cannon.blk", None, "nuke"),
+        ])
+        .unwrap();
+        // every spelling the files use opens a file, byte for byte what was written
+        for (rel, want) in [
+            ("gameData/Weapons/empester/empester_light_0.blk", "light"),
+            ("gameData/Weapons/rocketGuns/empester/empester_cm_0.blk", "cm"),
+            ("gameData/weapons/empester/empester_ground_gun.blk", "gun"),
+            ("gamedata/Weapons/empester/empester_nuke_cannon.blk", "nuke"),
+            ("gamedata/flightModels/empester_air_player.blk", unit),
+        ] {
+            assert_eq!(std::fs::read_to_string(pk.join(rel)).unwrap(), want, "{rel}");
+        }
+        // a stock game file (not ours) gets no link
+        assert!(!pk.join("gamedata/weapons/rocketGuns").exists());
+        // running it again, and the startup repair, change nothing and never delete real files
+        assert_eq!(sync_aliases(&wt), 0);
+        assert!(fix_pkg_local_case(&wt) == false);
+        assert_eq!(std::fs::read_to_string(pk.join("gamedata/Weapons/empester/empester_light_0.blk")).unwrap(), "light");
+        let _ = heal_install(&p, &wt);
+        assert_eq!(std::fs::read_to_string(pk.join("gameData/Weapons/empester/empester_light_0.blk")).unwrap(), "light");
+        assert_eq!(std::fs::read_to_string(pk.join("gamedata/weapons/empester/empester_ground_gun.blk")).unwrap(), "gun");
+    }
+
+    #[test]
+    fn two_spellings_of_one_folder_both_resolve() {
+        let (_d, _p, wt) = setup();
+        let pk = Path::new(&wt).join("content/pkg_local");
+        // an install that ended up with `weapons` and `Weapons` side by side
+        std::fs::create_dir_all(pk.join("gamedata/weapons/empester")).unwrap();
+        std::fs::create_dir_all(pk.join("gamedata/Weapons/empester")).unwrap();
+        std::fs::write(pk.join("gamedata/weapons/empester/ground.blk"), "g").unwrap();
+        std::fs::write(pk.join("gamedata/Weapons/empester/light.blk"), "l").unwrap();
+        std::fs::write(pk.join("gamedata/flightModels.blk"), "x").unwrap();
+        std::fs::write(
+            pk.join("gamedata/unit.blk"),
+            "a:t=\"gameData/Weapons/empester/ground.blk\"\nb:t=\"gameData/weapons/empester/light.blk\"\n",
+        )
+        .unwrap();
+        assert!(sync_aliases(&wt) >= 2);
+        assert_eq!(std::fs::read_to_string(pk.join("gameData/Weapons/empester/ground.blk")).unwrap(), "g");
+        assert_eq!(std::fs::read_to_string(pk.join("gameData/weapons/empester/light.blk")).unwrap(), "l");
+        assert_eq!(sync_aliases(&wt), 0);
+    }
+
+    #[test]
+    fn dangling_alias_is_dropped_after_restore() {
+        let (_d, p, wt) = setup();
+        let pk = Path::new(&wt).join("content/pkg_local");
+        let id = apply_changes(&p, &wt, "t", &[
+            ch("content/pkg_local/gameData/units/u.blk", None, "x:t=\"gameData/units/u.blk\""),
+        ])
+        .unwrap();
+        assert!(pk.join("gameData/units/u.blk").is_file());
+        restore_backup(&p, &id).unwrap();
+        assert!(!pk.join("gameData/units/u.blk").exists());
+    }
+
+    #[test]
+    fn windows_skin_paths_become_forward_slashes() {
+        let (_d, _p, wt) = setup();
+        let f = Path::new(&wt).join("content/pkg_local/gamedata/units/tankModels/u.blk");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        let before = "skin {\n\treplace_tex {\n\t\tfrom:t = \"a*\"\n\t\tto:t = \"UserSkins\\T-90M Arena Green\\a.dds\"\n\t}\n}\n// a note with UserSkins\\ outside quotes\nto:t = \"UserSkins/Fine/b.dds\"\npath:t = \"C:\\keep\\this\"\n";
+        std::fs::write(&f, before).unwrap();
+        assert_eq!(fix_skin_paths(&wt), 1);
+        let after = std::fs::read_to_string(&f).unwrap();
+        assert!(after.contains("to:t = \"UserSkins/T-90M Arena Green/a.dds\""), "{after}");
+        assert!(after.contains("// a note with UserSkins\\ outside quotes"), "unquoted text is left alone");
+        assert!(after.contains("to:t = \"UserSkins/Fine/b.dds\"") && after.contains("C:\\keep\\this"));
+        assert_eq!(fix_skin_paths(&wt), 0, "second run changes nothing");
     }
 
     #[test]

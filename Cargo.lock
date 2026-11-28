@@ -1328,6 +1328,7 @@ name = "td3-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "libc",
  "oozextract",
  "percent-encoding",
  "serde",

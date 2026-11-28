@@ -6,6 +6,8 @@ pub mod backup;
 pub mod fsx;
 pub mod game;
 pub mod legacy;
+pub mod mem;
+pub mod tools;
 pub mod net;
 pub mod skins;
 pub mod terrain;
@@ -128,7 +130,11 @@ pub fn copy_background(p: &Paths, src: &str) -> Res<String> {
 }
 
 pub fn open_path(path: &str) -> Res<()> {
-    std::process::Command::new("xdg-open")
+    // folders open in Dolphin when it is installed (KDE's file manager), otherwise in whatever the desktop uses
+    let dolphin = std::path::Path::new(path).is_dir()
+        && std::env::var("PATH").map(|p| p.split(':').any(|d| std::path::Path::new(d).join("dolphin").is_file())).unwrap_or(false)
+        && std::env::var("XDG_CURRENT_DESKTOP").map(|d| d.to_uppercase().contains("KDE")).unwrap_or(false);
+    std::process::Command::new(if dolphin { "dolphin" } else { "xdg-open" })
         .arg(path)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

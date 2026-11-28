@@ -14,6 +14,9 @@ td3-core = { path = "../crates/td3-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 percent-encoding = "2"
+gtk = "0.18"
+webkit2gtk = { version = "=2.0.2", features = ["v2_34"] }
+libc = "0.2"
 
 [profile.release]
 opt-level = 3

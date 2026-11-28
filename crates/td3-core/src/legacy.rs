@@ -114,6 +114,9 @@ fn is_text(name: &str) -> bool {
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let path = e.path();
+        if e.file_type().is_ok_and(|t| t.is_symlink()) {
+            continue; // an alias link made by `backup::sync_aliases`: its real folder is walked under its own name
+        }
         if path.is_dir() {
             walk(&path, out);
         } else {

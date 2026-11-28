@@ -1019,6 +1019,8 @@ checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 name = "empester-test-drive"
 version = "1.0.0"
 dependencies = [
+ "gtk",
+ "libc",
  "percent-encoding",
  "serde",
  "serde_json",
@@ -1026,6 +1028,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "td3-core",
+ "webkit2gtk",
 ]
 
 [[package]]
@@ -4258,6 +4261,7 @@ name = "td3-core"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "libc",
  "oozextract",
  "percent-encoding",
  "serde",

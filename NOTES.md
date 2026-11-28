@@ -45,6 +45,24 @@ Databases and picture packs still come from the original project's `assets` rele
 - Skin strip no longer scrolls the whole page on every load (it asked the browser to bring the chosen skin into view). Narrow windows keep the summary from eating half the height; minimum window size is 1100×680.
 - The Windows `%APPDATA%\…\backups` text now says `data/backups`; "Off when Windows reduces motion" no longer names Windows.
 
+## War Thunder crashing after a test drive (found from the game's own crash dumps)
+
+Two different things, both fixed:
+
+**1. Air test drives crashed the game on load (`SIGSEGV`, null pointer).** The game's log lines were still in the core dump: `load_and_validate_cached_blk(): invalid blk 'gameData/Weapons/empester/empester_light_0.blk'` (also `…/rocketGuns/empester/empester_cm_0.blk`, and the ground gun file). The unit file the app writes names its weapon files with the Windows spelling `gameData/Weapons/…`; the game opens that text verbatim, Linux is case-sensitive, and an earlier fix had renamed the folder to `gamedata` (which *its own* lookups need). So the weapons were not found, and the game dereferenced the missing weapon. Every air test drive was affected, not one jet. Fix: `backup::sync_aliases` reads every `gamedata/….blk` path inside the files the app wrote and makes that exact spelling resolve (a `gameData -> gamedata` link, plus per-file links where two real folders differ only by case such as `weapons`/`Weapons`). It runs after every apply/undo/install, at startup and when a game folder is picked, and repairs an install made earlier. The folder-merge code ignores these links (it would otherwise delete the real files through one).
+
+**2. User-skin textures were written as `UserSkins\Name\file.dds`** (Windows). On Linux the backslash is part of the file name, so no texture could load. The generator now writes `/`; `backup::fix_skin_paths` repairs files written before.
+
+**3. The "crash" right after installing a skin was the kernel's out-of-memory killer** (journal: `app-warthunder-launcher…: Failed with result 'oom-kill'`, 3.3 GB peak, twice). The machine has 7.6 GB, an integrated Intel GPU that shares it, and a full 4 GB swap. The app adds about 470 MB, the open Skin Browser another 260 MB. Now: the Skin Browser closes by itself when `aces` starts, and `scripts/memwatch.js` shows a notice when less than about 4.5 GB (free RAM plus a little swap) is left.
+
+Also: web-view processes crashed on exit inside Mesa's `dri_gbm.so` (a core dump each time a window closed). `WEBKIT_DISABLE_DMABUF_RENDERER=1` (set unless the user already set it) avoids it: 0 dumps in 3 runs with it, 2 in 3 without.
+
+How it was found: `coredumpctl` + `gdb` on the game's cores, `strings` on the core for the game's log ring, `journalctl` for the OOM kills. Tools: none of this needs the game to be started again.
+
+## Window system (Wayland / X11)
+
+GTK fixes its backend before any window exists, so `main.rs::choose_backend` decides first: `TD3_BACKEND` (wayland | x11 | auto), else `"backend"` in settings.json (Settings > Look > Window System, then Restart to Apply), else auto. Auto = native Wayland in a Wayland session with X11 only as a fallback, and an explicit `GDK_BACKEND` in the environment is left alone. Checked in the running app (main window and Skin Browser): auto and wayland show no X client in `xlsclients`, x11 shows one. Qt is not offered: the shell is Tauri, which on Linux is GTK + WebKitGTK only.
+
 ## Skin Browser: downloads and the progress panel
 
 **Why Download never worked on Linux:** the site answers a skin link with `/dl/<hash>/` -> 302 -> a zip on `cdn-live.warthunder.com` served as plain `application/octet-stream`. WebView2 turns that into a download; WebKitGTK (through wry, which only handles navigation decisions) just ignores it, so no download event ever fired and nothing was installed. Found by running the real window with `TD3_SKIN_AUTOTEST`.
@@ -106,3 +124,45 @@ The decoded vromf (~60 MB) and a level's heightmap (up to ~60 MB) are cached onl
 - `find_dev_server` search folders. Window size (1366×860, minimum 1100×680) — the original's config wasn't recovered.
 - App icon and the brand mark are a plain white E on the app's gradient, drawn for this port.
 - Database versions compare as floats, matching the frontend's `parseFloat` (so 3.9 > 3.13).
+
+## Memory (RAM) work
+
+Measured on the 7.6 GB test machine (idle app after start, PSS summed over the app, WebKitWebProcess and
+WebKitNetworkProcess; run-to-run noise is large, 320-450 MB for the same build, so only big effects are visible):
+
+| try | result |
+| --- | --- |
+| `MALLOC_ARENA_MAX=2` | no clear effect |
+| THP off for the process (`prctl(PR_SET_THP_DISABLE)`) | no effect |
+| `WEBKIT_DISABLE_COMPOSITING_MODE=1` | worse (+60 MB), not used |
+| `JSC_useJIT=0` | about -100 MB, but the JavaScript runs interpreted; not enabled (could make the UI sluggish) |
+| `JSC_useDFGJIT=0 JSC_useFTLJIT=0` | within noise |
+
+What is in the app, and why:
+
+* **`mem::prefer_to_be_ended_first`**: the app raises its own `oom_score_adj` to 500 (raising needs no privileges, and
+  the WebKit processes inherit it). When the kernel has to end something it picks this app before War Thunder.
+* **WebKit memory-pressure limit** (`tune_webkit`, 384 MB, polled every 15 s): WebKit releases caches and collects
+  garbage once its web process passes a third of that, instead of waiting for the default of half the machine's RAM.
+* **`malloc_trim` after the idle sweeper drops the decoded vromf / heightmap**: freeing alone left ~60-120 MB with the
+  allocator. Also run by "Free this app's memory" and whenever the Tools panel closes.
+* **The update check** reads file size and modification time of `aces.vromfs.bin` instead of decoding it (a decode
+  holds ~60 MB).
+* **Tools script** builds nothing until opened and only polls while a tab is on screen.
+* Already there from before: Skin Browser closes when the game starts, low-memory notice, scratch cleanup.
+
+Left to the user (needs root, so the app does not do it): no zram and zswap is off on the test machine
+(`/sys/module/zswap/parameters/enabled` = N), swappiness 60. `zram-generator` with a `zram0` of half of RAM (zstd), or
+`zswap.enabled=1`, makes memory pressure much cheaper than swapping to disk.
+
+## Tools panel (`scripts/tools.js`, backend `crates/td3-core/src/tools.rs` and `mem.rs`)
+
+A plain script added to `index.html` next to the bundle (no change to the minified React code): a Tools pill between Help
+and Settings, opening a dialog built from the app's own Settings classes (scrim, dlg, setsec, setcard, setrow). Pictures use
+`td3file://localhost/` + `encodeURIComponent(path)`, like the app's own `fileUrl`. Sections: **Game** (start the launcher, memory check first; notice when a game update put the originals back),
+**Memory** (what uses RAM, Close / "End first" per program, never the desktop or the game), **Skins** (list, switch
+on/off by moving to `UserSkins_disabled`, delete, repair paths), **Profiles** (saved look/preferences, export/import one
+file), **Report** (zip for mail@empester.com, home folder blanked).
+Dropping a .zip/.7z/.rar on the window installs it as a skin. A game update is noticed through the `sha_after` the
+backups already record, plus a size/mtime stamp of `aces.vromfs.bin` taken when the app last wrote files.
+Not built: a skin update check (the site offers no reliable version info) and a tray icon (left out on request).

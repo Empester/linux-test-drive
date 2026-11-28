@@ -23,8 +23,11 @@ fn touch() {
             std::thread::sleep(Duration::from_secs(10));
             let idle = LAST_USE.lock().unwrap().is_none_or(|t| t.elapsed() > IDLE_DROP);
             if idle {
-                *CACHE.lock().unwrap() = None;
-                *GROUND.lock().unwrap() = None;
+                let held = CACHE.lock().unwrap().take().is_some() | GROUND.lock().unwrap().take().is_some();
+                // dropping alone leaves the pages with the allocator: hand them back to the system
+                if held {
+                    crate::mem::trim();
+                }
             }
         });
     });

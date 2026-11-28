@@ -67,7 +67,14 @@ rep('K0="https://t3d-bugreport.ask3lad.workers.dev/"', 'K0=""')
 rep('A_="https://discord.gg/vqWFmaJQPJ"', f'A_="mailto:{MAIL}?subject=Test%20Drive%201.0%20Linux%20bug%20report"')
 rep('nd="https://discord.gg/EQjxvGDjBF"', f'nd="mailto:{MAIL}"')
 rep('H7e="https://github.com/ask3lad/wt-testdrive3/releases"', f'H7e="{REPO}/releases"')
+# user skins: the Windows app wrote `UserSkins\Name\file.dds` into the vehicle file. On Linux a backslash is just a
+# character of the file name, so the game looked for a file that cannot exist and the skin's textures never loaded
+rep(r'`UserSkins\\${e}\\${p}`', '`UserSkins/${e}/${p}`', label="skin texture paths")
 rep('Oh="https://www.youtube.com/@Ask3lad"', f'Oh="{REPO}"')
+# Settings > Look: which window system the app uses (read at startup by main.rs `choose_backend`; Restart applies it)
+rep('Er==="clean"&&o.jsxs("div",{className:"setrow",children:[o.jsx("span",{children:"Dark Mode"})',
+    'o.jsxs("div",{className:"setrow",children:[o.jsx("span",{children:"Window System"}),o.jsx("div",{className:"skin",role:"group","aria-label":"Window system",children:[["auto","Auto","Wayland in a Wayland session, otherwise X11"],["wayland","Wayland","Native Wayland (GTK)"],["x11","X11","X11, or XWayland inside a Wayland session"]].map(([k,l,t])=>o.jsx("button",{className:(a.backend??"auto")===k?"on":"","data-tip":t,onClick:()=>xe({...a,backend:k}),children:l},k))}),(a.backend??"auto")!==(window.__b0??(window.__b0=a.backend??"auto"))&&o.jsx("button",{className:"btn",onClick:()=>window.__TAURI_INTERNALS__.invoke("restart_app"),children:"Restart to Apply"})]}),Er==="clean"&&o.jsxs("div",{className:"setrow",children:[o.jsx("span",{children:"Dark Mode"})',
+    label="window system row")
 rep('U7e="https://discord.gg/zk6H4quVnd"', f'U7e="mailto:{MAIL}?subject=Test%20Drive%201.0%20Linux%20feature%20idea"')
 rep('db="https://discord.gg/FfhRqrdWrd"', f'db="mailto:{MAIL}?subject=Test%20Drive%201.0%20Linux%20question"')
 rep('Y7e="https://store.gaijin.net/catalog.php?category=WarThunder&partner=Ask3lad&partner_val=lpzjtauw"', 'Y7e=""')
@@ -363,10 +370,19 @@ if "/*emp-canvas*/" not in css:
     # the animated background canvas is positioned (z-index 0) and the content is not, so it painted over the text
     # (the globe's dark fill dimmed headings and messages on the start screens): send it behind the content
     css += "/*emp-canvas*/.win{isolation:isolate}#amb{z-index:-1}.setup h2{color:var(--fg);position:relative;z-index:5}\n"
+if "/*emp-status*/" not in css:
+    # the Ready pill in the status bar: just the dot and the text, no fill and no outline
+    css += ("/*emp-status*/.pill.status{background:none!important;border-color:transparent!important;box-shadow:none;"
+            "-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--fg)!important;font-weight:600}\n")
 if "/*emp-narrow*/" not in css:
     # windows between the minimum width and 1080px stack the summary under the loadout; without these rows it
     # took half the height and squeezed the loadout, and its Apply button could scroll out of reach
     css += "/*emp-narrow*/@media(max-width:1080px){.main{grid-template-rows:minmax(0,1fr) auto}.sum{max-height:38vh;overflow-y:auto}}\n"
+
+# file pickers go through the app's `pick_path` (KDE's own file dialog, the one Dolphin uses, when it is there)
+rep('const u=await a({directory:!0,title:p});', 'const u=await e("pick_path",{directory:!0,title:p});', label="folder picker")
+rep('const p=await a({title:"Choose a Background Picture or Video",filters:[{name:"Pictures and Videos",extensions:["png","jpg","jpeg","webp","mp4","webm"]}]});',
+    'const p=await e("pick_path",{directory:!1,title:"Choose a Background Picture or Video",filterName:"Pictures and Videos",extensions:["png","jpg","jpeg","webp","mp4","webm"]});', label="background picker")
 
 # the removals above skip silently when already applied: make sure they really are gone
 for gone in ("pill supbtn", "pill decalbtn", 'kind:"support"', "function yb(", "Grab the Decal", "fetch_supporters", "plugin:updater|check\""):
@@ -386,6 +402,13 @@ html = (root / "index.html").read_text(encoding="utf8").replace("Ask3lad Test Dr
 # fonts are bundled in assets/fonts (fetched once from Google Fonts), so the app needs no network to look right
 if (root / "assets/fonts/fonts.css").is_file():
     html = re.sub(r'\s*<link rel="stylesheet" href="https://fonts\.googleapis\.com[^>]*/>', '\n    <link rel="stylesheet" href="./assets/fonts/fonts.css" />', html)
+# low-memory notice (War Thunder is closed by the system when the machine runs out of memory)
+# the Tools panel (start the game, memory, skins, profiles, backups, report) is a plain script beside the bundle
+for js in ("memwatch.js", "tools.js"):
+    (root / "assets" / js).write_text((Path(__file__).resolve().parent / js).read_text(encoding="utf8"), encoding="utf8")
+    if js not in html:
+        assert "</body>" in html
+        html = html.replace("</body>", f'    <script src="./assets/{js}"></script>\n  </body>', 1)
 (root / "index.html").write_text(html, encoding="utf8")
 # the decal picture belongs to the removed button
 for f in (root / "assets").glob("decal-*.webp"):

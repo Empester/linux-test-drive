@@ -33,6 +33,7 @@
 .slot .slotx{border:0;background:none;color:var(--mute);font-size:15px;cursor:pointer;padding:0}
 .slot .slotx:hover{color:var(--bad)}
 /*emp-canvas*/.win{isolation:isolate}#amb{z-index:-1}.setup h2{color:var(--fg);position:relative;z-index:5}
+/*emp-status*/.pill.status{background:none!important;border-color:transparent!important;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--fg)!important;font-weight:600}
 /*emp-narrow*/@media(max-width:1080px){.main{grid-template-rows:minmax(0,1fr) auto}.sum{max-height:38vh;overflow-y:auto}}
 /*emp-themes*/
 body[data-skin=midnight]{color-scheme:dark;--bg:#070b16;--win:#0c1224;--panel:#141c36;--raise:#1c2646;--line:#243055;--line2:color-mix(in srgb,#243055 78%,#e6ecff);--fg:#e6ecff;--mute:#8f9bc4;--accent:#4d8dff;--accent-ink:#ffffff;--accent-hi:color-mix(in srgb,#4d8dff 62%,#ffffff);--accent2:#7aa7ff;--grad:linear-gradient(90deg,#4d8dff,#7aa7ff);--chrome:color-mix(in srgb,#070b16 80%,#000000);--code:color-mix(in srgb,#070b16 80%,#000000);--sumbg:color-mix(in srgb,#0c1224 70%,#070b16);--scrim:color-mix(in srgb,#070b16 70%,transparent);--shadow:0 24px 70px color-mix(in srgb,#000000 45%,transparent),0 0 0 1px color-mix(in srgb,#4d8dff 14%,transparent);--exp:color-mix(in srgb,#4d8dff 62%,#ffffff);--exp-ink:#ffffff}

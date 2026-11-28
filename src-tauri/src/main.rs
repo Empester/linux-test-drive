@@ -17,6 +17,10 @@ mod runtime;
 type R<T> = Result<T, String>;
 
 #[tauri::command]
+fn customization_get(p: State<'_,Paths>) -> R<serde_json::Value> { td3_core::customization::get(&p) }
+#[tauri::command]
+fn customization_save(p: State<'_,Paths>,data:serde_json::Value) -> R<serde_json::Value> { td3_core::customization::save(&p,&data) }
+#[tauri::command]
 fn window_decoration_theme() -> R<serde_json::Value> { td3_core::decorations::theme() }
 
 
@@ -75,7 +79,7 @@ async fn check_db_update(p: State<'_, Paths>) -> R<Option<DbInfo>> {
 #[tauri::command]
 async fn install_db_update(p: State<'_, Paths>, info: DbInfo) -> R<()> {
     let p = p.inner().clone();
-    blocking(move || net::install_db_update(&p, &info, false).map(|_| ())).await
+    blocking(move || {let _=td3_core::lab::remember_favorites(&p);net::install_db_update(&p, &info, false).map(|_| ())}).await
 }
 #[tauri::command]
 async fn check_dev_db_update(p: State<'_, Paths>) -> R<Option<DbInfo>> {
@@ -88,6 +92,28 @@ async fn install_dev_db_update(p: State<'_, Paths>, info: DbInfo) -> R<String> {
     blocking(move || net::install_db_update(&p, &info, true).map(|d| d.to_string_lossy().into_owned())).await
 }
 
+#[tauri::command]
+fn installation_identity(path:String) -> R<td3_core::installation::Identity> { td3_core::installation::identify(&path) }
+
+#[tauri::command]
+fn installation_guard(p:State<'_,Paths>,path:String)->R<td3_core::installation::Identity>{td3_core::installation::guard(&p,&path)}
+#[tauri::command]
+fn installation_pin(p:State<'_,Paths>,path:String)->R<td3_core::installation::Identity>{td3_core::installation::pin(&p,&path)}
+
+#[tauri::command]fn lab_runs(p:State<'_,Paths>)->R<Vec<serde_json::Value>>{td3_core::lab::list(&p)}
+#[tauri::command]fn lab_export(p:State<'_,Paths>,id:String)->R<String>{td3_core::lab::export(&p,&id).map(|x|x.to_string_lossy().into_owned())}
+#[tauri::command]fn lab_inspect_package(path:String)->R<serde_json::Value>{td3_core::lab::inspect_package(Path::new(&path))}
+#[tauri::command]fn lab_compare(p:State<'_,Paths>,good:String,bad:String)->R<serde_json::Value>{td3_core::lab::compare(&p,&good,&bad)}
+#[tauri::command]fn lab_variant(p:State<'_,Paths>,good:String,bad:String,half:bool)->R<serde_json::Value>{td3_core::lab::variant(&p,&good,&bad,half)}
+#[tauri::command]fn lab_vehicle_changes(p:State<'_,Paths>)->R<serde_json::Value>{td3_core::lab::vehicle_changes(&p)}
+#[tauri::command]fn lab_vehicle_baseline(p:State<'_,Paths>)->R<serde_json::Value>{td3_core::lab::reset_vehicle_baseline(&p)}
+#[tauri::command]async fn course_preview(p:State<'_,Paths>,wt:String,spec:td3_core::course::Spec)->R<serde_json::Value>{let p=p.inner().clone();blocking(move||td3_core::course::preview(&p,&wt,&spec)).await}
+#[tauri::command]async fn course_apply(p:State<'_,Paths>,wt:String,spec:td3_core::course::Spec)->R<String>{let p=p.inner().clone();blocking(move||td3_core::course::apply(&p,&wt,&spec)).await}
+#[tauri::command]fn course_threat_options(wt:String)->R<Vec<serde_json::Value>>{td3_core::course::threat_options(&wt)}
+#[tauri::command]fn course_info(wt:String)->R<serde_json::Value>{td3_core::course::info(&wt)}
+#[tauri::command]fn course_load_draft(p:State<'_,Paths>)->R<Option<td3_core::course::Spec>>{td3_core::course::load_draft(&p)}
+#[tauri::command]fn course_save_draft(p:State<'_,Paths>,spec:td3_core::course::Spec)->R<()>{td3_core::course::save_draft(&p,&spec)}
+#[tauri::command]fn lab_set_outcome(p:State<'_,Paths>,id:String,outcome:String)->R<()>{td3_core::lab::set_outcome(&p,&id,&outcome)}
 // ---- War Thunder folders ----
 #[tauri::command]
 fn find_wt() -> Vec<String> {
@@ -350,10 +376,11 @@ fn level_heights(wt: String, level: String, pts: Vec<(f64, f64)>) -> R<Vec<f64>>
 
 // ---- writing + undo ----
 #[tauri::command]
-async fn apply_changes(p: State<'_, Paths>, wt: String, label: String, changes: Vec<Change>) -> R<String> {
+async fn apply_changes(p: State<'_, Paths>, wt: String, label: String, changes: Vec<Change>, snapshot: Option<serde_json::Value>) -> R<String> {
     let p = p.inner().clone();
     blocking(move || {
-        let id = backup::apply_changes(&p, &wt, &label, &changes)?;
+        td3_core::installation::guard(&p,&wt)?;
+    let id = backup::apply_changes_with_snapshot(&p, &wt, &label, &changes, snapshot.as_ref())?;
         td3_core::tools::remember_game(&p, &wt);
         Ok(id)
     })
@@ -925,8 +952,8 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            accessory_preferences, accessory_set_preference, accessory_storage, accessory_notes, accessory_save_note, window_decoration_theme, runtime::runtime_info, app_paths, find_database, find_dev_database, check_db_update, install_db_update,
-            check_dev_db_update, install_dev_db_update, find_wt, find_dev_server, check_wt, resolve_wt,
+            customization_get, customization_save, accessory_preferences, accessory_set_preference, accessory_storage, accessory_notes, accessory_save_note, window_decoration_theme, runtime::runtime_info, app_paths, find_database, find_dev_database, check_db_update, install_db_update,
+            check_dev_db_update, install_dev_db_update, installation_identity, installation_guard, installation_pin, lab_runs, lab_set_outcome, lab_export, lab_inspect_package, lab_compare, lab_variant, lab_vehicle_changes, lab_vehicle_baseline, course_preview, course_apply, course_threat_options, course_info, course_load_draft, course_save_draft, find_wt, find_dev_server, check_wt, resolve_wt,
             running_games, mem_status, mem_groups, mem_act, mem_trim, launch_game, skins_overview, skin_enable, skin_delete, skins_repair, install_skin_files, profiles_list, profile_save, profile_apply, profile_delete, export_all, import_all, applied_status, make_report, restart_app, backend_info, read_text, path_exists, open_path, pick_path, read_game_files, read_flight_model,
             read_game_file, game_version, level_ground, level_heights, apply_changes, list_backups,
             clear_old_backups, restore_backup, install_missing, install_map, load_settings,

@@ -104,16 +104,91 @@
 
   function makeTabs() {
     tabs=h('div',{class:'skin',role:'tablist','aria-label':'Tools sections'});
-    [['overview','Overview'],['accessories','Accessories']].forEach(function(t){
+    [['overview','Overview'],['accessories','Accessories'],['lab','Lab']].forEach(function(t){
       var b=btn(t[1],function(){tab=t[0];build();});b.setAttribute('role','tab');b.dataset.tab=t[0];tabs.appendChild(b);
     });return tabs;
   }
+  var courseDraft={mode:'checkpoints',points:[],threats:[],first_delay:5,spacing:10},courseSave=Promise.resolve();
+  function buildCourse(){
+    list.appendChild(sec('Course Studio'));
+    var box=card([]);list.appendChild(box);
+    box.appendChild(empty('Draw checkpoints around the current ground spawn. The terrain map loads only while this editor is open. Apply writes a separate Lab mission; the regular test drive stays untouched. Experimental: generated triggers have not been verified in every game version.'));
+    var modes=h('select',{'aria-label':'Lab course mode'});[['checkpoints','Checkpoints'],['braking','Braking markers'],['threats','Threat rehearsal']].forEach(function(pair){modes.appendChild(h('option',{value:pair[0],text:pair[1]}))});box.appendChild(modes);
+    var zoom=h('select',{'aria-label':'Course map radius'});[250,500,1000].forEach(function(m){zoom.appendChild(h('option',{value:m,text:m+' m radius'}))});zoom.value='500';box.appendChild(zoom);
+    var canvas=h('canvas',{'aria-label':'Draw course points on local terrain map'});canvas.width=440;canvas.height=440;canvas.style.cssText='display:block;max-width:100%;aspect-ratio:1;background:var(--code);border:1px solid var(--line);border-radius:8px;margin:12px 0;cursor:crosshair';box.appendChild(canvas);
+    var context=canvas.getContext('2d'),terrain=null,origin=null,status=empty('Loading mission map…');box.appendChild(status);
+    var threatBox=h('div',{});box.appendChild(threatBox);
+    var first=h('input',{type:'number',min:'0.5',max:'180',step:'0.5','aria-label':'First threat delay in seconds'}),spacing=h('input',{type:'number',min:'0.5',max:'120',step:'0.5','aria-label':'Threat spacing in seconds'});first.value=courseDraft.first_delay;spacing.value=courseDraft.spacing;
+    box.appendChild(h('label',{},['First threat delay (seconds) ',first]));box.appendChild(h('label',{},['Time between threats (seconds) ',spacing]));
+    var controls=h('div',{});controls.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';box.appendChild(controls);
+    var braking=h('div',{}),bracket=h('select',{'aria-label':'Observed stopping interval'});braking.appendChild(h('label',{},['Observed stop ',bracket]));braking.appendChild(btn('Save Braking Result',function(){if(courseDraft.points.length!==2){toast('Draw the braking start and end first.','err');return}var a=courseDraft.points[0],b=courseDraft.points[1],length=Math.hypot(b.x-a.x,b.z-a.z);inv('accessory_save_note',{title:'Braking test',text:'Observed stopping interval: '+bracket.value+'\nMarked section: '+Math.round(length)+' m. Results were entered by the driver after the test.',wt:wt}).then(function(){toast('Braking result saved in the notebook.','ok')},function(e){toast(msg(e),'err')})}));box.appendChild(braking);
+    function spec(){return{mode:courseDraft.mode,points:courseDraft.mode==='threats'?[]:courseDraft.points.slice(),threats:courseDraft.threats.slice(),first_delay:Number(first.value),spacing:Number(spacing.value)}}
+    function save(){var value=spec();courseSave=courseSave.catch(function(){}).then(function(){return inv('course_save_draft',{spec:value})})}
+    function draw(){braking.style.display=courseDraft.mode==='braking'?'block':'none';bracket.textContent='';if(courseDraft.points.length===2){var a=courseDraft.points[0],b=courseDraft.points[1],len=Math.hypot(b.x-a.x,b.z-a.z);[0,1,2,3,4].forEach(function(i){var lo=Math.round(len*i/4),hi=Math.round(len*(i+1)/4);bracket.appendChild(h('option',{value:i===4?'Beyond '+lo+' m':lo+'–'+hi+' m',text:i===4?'Beyond '+lo+' m':lo+'–'+hi+' m'}))})}var w=canvas.width,height=canvas.height,r=Number(zoom.value);context.clearRect(0,0,w,height);context.fillStyle='#142126';context.fillRect(0,0,w,height);
+      if(terrain&&origin){var x0=terrain[0],z0=terrain[1],step=terrain[2],gw=terrain[3]|0,gh=terrain[4]|0;for(var py=0;py<height;py+=5)for(var px=0;px<w;px+=5){var x=origin.x+(px/w*2-1)*r,z=origin.z+(1-py/height*2)*r,ix=Math.floor((x-x0)/step),iz=Math.floor((z-z0)/step);if(ix<0||iz<0||ix>=gw||iz>=gh)continue;var v=terrain[5+iz*gw+ix];if(!Number.isFinite(v))continue;var shade=Math.max(0,Math.min(1,(v-origin.y+40)/120));context.fillStyle='rgb('+Math.round(23+shade*35)+','+Math.round(45+shade*55)+','+Math.round(37+shade*30)+')';context.fillRect(px,py,5,5)}}
+      context.strokeStyle='#ffffff24';context.lineWidth=1;for(var m=-r;m<=r;m+=100){var q=(m/r+1)*w/2;context.beginPath();context.moveTo(q,0);context.lineTo(q,height);context.stroke();context.beginPath();context.moveTo(0,q);context.lineTo(w,q);context.stroke()}
+      context.strokeStyle='#e8a33d';context.lineWidth=2;context.beginPath();courseDraft.points.forEach(function(p,i){var x=(p.x/r+1)*w/2,y=(1-p.z/r)*height/2;if(i===0)context.moveTo(x,y);else context.lineTo(x,y)});context.stroke();courseDraft.points.forEach(function(p,i){var x=(p.x/r+1)*w/2,y=(1-p.z/r)*height/2;context.fillStyle='#ffcf78';context.beginPath();context.arc(x,y,7,0,Math.PI*2);context.fill();context.fillStyle='#111';context.font='bold 11px sans-serif';context.fillText(String(i+1),x-3,y+4)});context.fillStyle='#fff';context.beginPath();context.arc(w/2,height/2,4,0,Math.PI*2);context.fill();
+      status.textContent=courseDraft.mode==='braking'?'Click the braking start and stopping marker. Four equally spaced distance markers will be generated.':courseDraft.mode==='threats'?'Choose existing shooter positions and their timing below.':'Click 2–12 ordered checkpoints. Center is the player spawn. Route length is measured from the clicked points.';
+    }
+    canvas.onclick=function(e){if(courseDraft.mode==='threats')return;var r=Number(zoom.value),rect=canvas.getBoundingClientRect(),x=((e.clientX-rect.left)/rect.width*2-1)*r,z=(1-(e.clientY-rect.top)/rect.height*2)*r;if(courseDraft.points.length>=(courseDraft.mode==='braking'?2:12))return;courseDraft.points.push({x:Math.round(x),z:Math.round(z)});draw();save()};
+    modes.onchange=function(){courseDraft.mode=modes.value;if(modes.value==='braking'&&courseDraft.points.length>2)courseDraft.points=courseDraft.points.slice(0,2);draw();save()};zoom.onchange=draw;first.onchange=function(){courseDraft.first_delay=Number(first.value);save()};spacing.onchange=function(){courseDraft.spacing=Number(spacing.value);save()};
+    controls.appendChild(btn('Undo Point',function(){courseDraft.points.pop();draw();save()}));controls.appendChild(btn('Clear Points',function(){courseDraft.points=[];draw();save()}));
+    controls.appendChild(btn('Preview Mission',function(){status.textContent='Checking terrain and mission…';inv('course_preview',{wt:wt,spec:spec()}).then(function(v){status.textContent=v.points+' checkpoint markers · '+Math.round(v.courseMeters)+' m route · '+v.threats+' threats · '+v.mission},function(e){status.textContent=msg(e)})}));
+    controls.appendChild(btn('Apply Lab Mission',function(){if(!confirm('Write a separate Lab mission for this course? Review its preview first.'))return;inv('course_apply',{wt:wt,spec:spec()}).then(function(id){toast('Lab mission applied. Open Empester Lab in User Missions. Backup '+id,'ok')},function(e){toast(msg(e),'err')})},'go'));
+    Promise.all([inv('course_load_draft'),wt?inv('course_info',{wt:wt}):Promise.reject('Select a War Thunder folder first')]).then(function(results){var saved=results[0],info=results[1];if(saved){courseDraft=saved;modes.value=saved.mode;first.value=saved.first_delay;spacing.value=saved.spacing}origin=info.origin;threatBox.textContent='';info.threats.forEach(function(t){var label=h('label',{},[t.direction+' · '+t.distance+' m · '+t.unit+' ']),check=h('input',{type:'checkbox'});check.checked=courseDraft.threats.includes(t.unit);check.onchange=function(){var set=new Set(courseDraft.threats);if(check.checked)set.add(t.unit);else set.delete(t.unit);courseDraft.threats=[...set];save()};label.appendChild(check);threatBox.appendChild(label)});draw();inv('level_ground',{wt:wt,level:info.level}).then(function(binary){var bytes=binary instanceof ArrayBuffer?binary:binary?.buffer;if(!bytes)return;terrain=new Float32Array(bytes);draw()},function(){})},function(e){status.textContent=msg(e);draw()});
+  }
+
+  // Applied runs use the normal Apply backup transaction. Imported setups become ordinary presets.
+  function buildLab() {
+    buildCourse();
+    list.appendChild(sec('Applied Runs'));
+    var box=card([empty('Loading recorded runs…')]);list.appendChild(box);
+    function savePreset(snapshot,defaultName){
+      if(!snapshot||!snapshot.vehicle||!snapshot.session){toast('This run has no usable setup.','err');return}
+      var name=prompt('Preset name',defaultName);if(!name)return;
+      inv('load_settings').then(function(s){s.presets=[{name:name.trim().slice(0,100),vehicle:snapshot.vehicle,session:snapshot.session}].concat(s.presets||[]);return inv('save_settings',{settings:s})}).then(function(){location.reload()},function(e){toast(msg(e),'err')});
+    }
+    inv('lab_runs').then(function(runs){
+      if(!list||tab!=='lab')return;box.textContent='';if(!runs.length){box.appendChild(empty('No recorded runs yet. Apply a vehicle setup to create one.'));return}
+      runs.forEach(function(r){
+        var title=(r.label||'Run')+' · '+r.id;
+        box.appendChild(row(title,(r.outcome?r.outcome.toUpperCase()+' · ':'')+(r.mission||'Mission')+' · '+r.files+' generated file(s)',[
+          btn('Worked',function(){inv('lab_set_outcome',{id:r.id,outcome:'worked'}).then(function(){build()},function(e){toast(msg(e),'err')})}),
+          btn('Failed',function(){inv('lab_set_outcome',{id:r.id,outcome:'failed'}).then(function(){build()},function(e){toast(msg(e),'err')})}),
+          btn('Clone as Preset',function(){inv('lab_variant',{good:r.id,bad:r.id,half:false}).then(function(v){savePreset(v.setup,'Variant of '+r.label)},function(e){toast(msg(e),'err')})}),
+          btn('Export Package',function(){inv('lab_export',{id:r.id}).then(function(path){toast('Saved '+path,'ok',[['Open Folder',function(){inv('open_path',{path:path.slice(0,path.lastIndexOf('/'))})}]],0)},function(e){toast(msg(e),'err')})})
+        ]));
+      });
+      list.appendChild(sec('Fault Finder'));
+      var cmp=card([]);list.appendChild(cmp);cmp.appendChild(empty('Choose one working run and one failing run of the same vehicle. The midpoint preset restores half the changed setup fields from the working run. Apply and test it, then compare again.'));
+      function selector(label){var wrap=h('label',{},[label+' ']);var select=h('select',{'aria-label':label});runs.forEach(function(r){select.appendChild(h('option',{value:r.id,text:r.label+' · '+r.id}))});wrap.appendChild(select);cmp.appendChild(wrap);return select}
+      var good=selector('Working run'),bad=selector('Failing run');if(runs.length>1)bad.selectedIndex=1;var markedGood=runs.find(function(r){return r.outcome==='worked'}),markedBad=runs.find(function(r){return r.outcome==='failed'});if(markedGood)good.value=markedGood.id;if(markedBad)bad.value=markedBad.id;
+      var output=h('div',{class:'setnote'});cmp.appendChild(output);
+      cmp.appendChild(btn('Compare',function(){inv('lab_compare',{good:good.value,bad:bad.value}).then(function(v){output.textContent=v.changed.length?v.changed.length+' changed field(s): '+v.changed.join(', '):'These setups are identical.'},function(e){output.textContent=msg(e)})}));
+      cmp.appendChild(btn('Create Midpoint Preset',function(){inv('lab_variant',{good:good.value,bad:bad.value,half:true}).then(function(v){savePreset(v.setup,'Midpoint '+bad.value)},function(e){toast(msg(e),'err')})}));
+    },function(e){if(list&&tab==='lab')box.textContent=msg(e)});
+    list.appendChild(sec('Import Reproduction Package'));
+    list.appendChild(card([row('Import setup','Inspect a .zip package and save its setup as a preset. No game files are written.',[
+      btn('Choose Package',function(){inv('pick_path',{directory:false,title:'Choose a Reproduction Package',filterName:'Zip files',extensions:['zip']}).then(function(path){if(!path)return;return inv('lab_inspect_package',{path:path}).then(function(v){var m=v.manifest||{};if(!confirm('Import setup from '+(m.label||m.runId||'package')+'?\nThis adds a preset and does not Apply it.'))return;savePreset(v.setup,'Imported '+(m.label||'run'))})}).catch(function(e){toast(msg(e),'err')})})]) ]));
+    list.appendChild(sec('Favourite Vehicle Changes'));
+    var changes=card([empty('Compare your favourite vehicles with the database baseline. Nothing is scanned in the background.')]);list.appendChild(changes);
+    changes.appendChild(btn('Check Changes',function(){
+      inv('lab_vehicle_changes').then(function(report){
+        changes.textContent='';if(report.baseline){changes.appendChild(empty('Baseline saved for database '+report.version+'. Check again after a database update.'));return}
+        changes.appendChild(empty('Database '+report.from+' → '+report.to+' · '+report.changes.length+' favourite vehicle(s) changed.'));
+        report.changes.forEach(function(v){changes.appendChild(row(v.name,v.added?'Added':v.removed?'Removed':v.fields.join(', ')))});
+        changes.appendChild(btn('Use Current Database as Baseline',function(){if(!confirm('Start tracking changes from the current database?'))return;inv('lab_vehicle_baseline').then(function(){changes.textContent='Baseline updated.'},function(e){toast(msg(e),'err')})}));
+      },function(e){changes.textContent=msg(e)})
+    }));
+  }
+
   function build() {
     if (!list) return;
     clearInterval(timer);timer=0;
     if(tabs)[].forEach.call(tabs.children,function(b){var on=b.dataset.tab===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));});
     list.textContent = '';
     if(tab==='accessories'){buildAccessories();return;}
+    if(tab==='lab'){buildLab();return;}
     var game = h('div', { class: 'setcard' });
     memBox = h('div', { class: 'setcard' }); skinBox = h('div', { class: 'setcard' }); profBox = h('div', { class: 'setcard' });
     list.appendChild(sec('Game')); list.appendChild(game);

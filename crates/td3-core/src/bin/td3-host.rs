@@ -36,6 +36,8 @@ fn dispatch(p: &Paths, busy: &AtomicBool, cmd: &str, a: &Value) -> Res<Value> {
     macro_rules! s { ($key:literal) => { string(a, $key)? }; }
     macro_rules! get { ($key:literal) => { arg(a, $key)? }; }
     match cmd {
+        "customization_get" => td3_core::customization::get(p),
+        "customization_save" => td3_core::customization::save(p, &get!("data")),
         "window_decoration_theme" => td3_core::decorations::theme(),
         "accessory_preferences" => value(td3_core::accessories::preferences(p)?),
         "accessory_set_preference" => value(td3_core::accessories::set_preference(p,&s!("key"),get!("enabled"))?),
@@ -47,8 +49,25 @@ fn dispatch(p: &Paths, busy: &AtomicBool, cmd: &str, a: &Value) -> Res<Value> {
         "find_dev_database" => value(net::find_dev_database(p)),
         "check_db_update" => value(net::check_db_update(p)?),
         "check_dev_db_update" => value(net::check_dev_db_update(p)?),
-        "install_db_update" => value(net::install_db_update(p, &get!("info"), false)?),
+        "install_db_update" => {let _=td3_core::lab::remember_favorites(p);value(net::install_db_update(p, &get!("info"), false)?)},
         "install_dev_db_update" => value(net::install_db_update(p, &get!("info"), true)?),
+        "lab_vehicle_changes" => td3_core::lab::vehicle_changes(p),
+        "lab_vehicle_baseline" => td3_core::lab::reset_vehicle_baseline(p),
+        "course_load_draft" => value(td3_core::course::load_draft(p)?),
+        "course_save_draft" => value(td3_core::course::save_draft(p,&get!("spec"))?),
+        "course_info" => td3_core::course::info(&s!("wt")),
+        "course_threat_options" => value(td3_core::course::threat_options(&s!("wt"))?),
+        "course_preview" => td3_core::course::preview(p,&s!("wt"),&get!("spec")),
+        "course_apply" => value(td3_core::course::apply(p,&s!("wt"),&get!("spec"))?),
+        "lab_set_outcome" => value(td3_core::lab::set_outcome(p,&s!("id"),&s!("outcome"))?),
+        "lab_runs" => value(td3_core::lab::list(p)?),
+        "lab_export" => value(td3_core::lab::export(p,&s!("id"))?),
+        "lab_inspect_package" => td3_core::lab::inspect_package(Path::new(&s!("path"))),
+        "lab_compare" => td3_core::lab::compare(p,&s!("good"),&s!("bad")),
+        "lab_variant" => td3_core::lab::variant(p,&s!("good"),&s!("bad"),get!("half")),
+        "installation_identity" => value(td3_core::installation::identify(&s!("path"))?),
+        "installation_guard" => value(td3_core::installation::guard(p,&s!("path"))?),
+        "installation_pin" => value(td3_core::installation::pin(p,&s!("path"))?),
         "find_wt" => value(wt::find_wt()),
         "find_dev_server" => value(wt::find_dev_server()),
         "check_wt" => value(wt::check_wt(&s!("path"))),
@@ -68,7 +87,7 @@ fn dispatch(p: &Paths, busy: &AtomicBool, cmd: &str, a: &Value) -> Res<Value> {
         "level_ground" => Ok(json!({"__td3_binary":b64(&game::level_ground(&s!("wt"), &s!("level"))?)})),
         "level_heights" => value(game::level_heights(&s!("wt"), &s!("level"), &arg::<Vec<(f64,f64)>>(a,"pts")?)?),
         "apply_changes" => {
-            let wt = s!("wt"); let id = backup::apply_changes(p, &wt, &s!("label"), &arg::<Vec<backup::Change>>(a,"changes")?)?;
+            let wt = s!("wt"); td3_core::installation::guard(p,&wt)?; let snap=a.get("snapshot").filter(|v|!v.is_null()); let id = backup::apply_changes_with_snapshot(p, &wt, &s!("label"), &arg::<Vec<backup::Change>>(a,"changes")?, snap)?;
             tools::remember_game(p, &wt); value(id)
         }
         "list_backups" => value(backup::list_backups(p)?),

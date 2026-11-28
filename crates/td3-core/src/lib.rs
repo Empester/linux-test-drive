@@ -5,6 +5,10 @@
 pub mod accessories;
 pub mod backup;
 pub mod decorations;
+pub mod customization;
+pub mod installation;
+pub mod lab;
+pub mod course;
 pub mod fsx;
 pub mod game;
 pub mod legacy;

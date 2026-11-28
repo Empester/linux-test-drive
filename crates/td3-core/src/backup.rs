@@ -3,6 +3,7 @@
 use crate::fsx::{resolve_ci, safe_rel, sha256_hex};
 use crate::{err, Paths, Res};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 const KEEP_BACKUPS: usize = 50;
@@ -22,7 +23,7 @@ pub struct BackupInfo {
     pub files: Vec<BackupFile>,
 }
 
-#[derive(Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Change {
     pub path: String,
     pub before: Option<String>,
@@ -305,6 +306,9 @@ fn new_id(root: &Path) -> String {
 }
 
 pub fn apply_changes(p: &Paths, wt: &str, label: &str, changes: &[Change]) -> Res<String> {
+    apply_changes_with_snapshot(p, wt, label, changes, None)
+}
+pub fn apply_changes_with_snapshot(p: &Paths, wt: &str, label: &str, changes: &[Change], snapshot: Option<&Value>) -> Res<String> {
     let wt_dir = Path::new(wt);
     fix_pkg_local_case(wt);
     let mut targets = vec![];
@@ -344,6 +348,20 @@ pub fn apply_changes(p: &Paths, wt: &str, label: &str, changes: &[Change]) -> Re
     std::fs::create_dir_all(&dir).map_err(err)?;
     let info = BackupInfo { id: id.clone(), wt: wt.to_string(), label: label.to_string(), files };
     std::fs::write(dir.join("backup.json"), serde_json::to_vec_pretty(&info).map_err(err)?).map_err(err)?;
+    let run_path = p.data_dir.join("lab/runs").join(format!("{id}.json.zst"));
+    let record_result: Res<()> = (|| {
+    if let Some(snapshot) = snapshot {
+        let after: Vec<_> = changes.iter().map(|c| serde_json::json!({"path":c.path,"text":c.after,"sha256":sha256_hex(c.after.as_bytes())})).collect();
+        let run = serde_json::json!({"format":1,"id":id,"wt":wt,"label":label,"snapshot":snapshot,"after":after});
+        let encoded = serde_json::to_vec(&run).map_err(err)?;
+        let compressed = zstd::encode_all(encoded.as_slice(), 3).map_err(err)?;
+        std::fs::write(dir.join("run.json.zst"),&compressed).map_err(err)?;
+        std::fs::create_dir_all(run_path.parent().unwrap()).map_err(err)?;
+        std::fs::write(&run_path,compressed).map_err(err)?;
+    }
+    Ok(())
+    })();
+    if let Err(e) = record_result { let _ = std::fs::remove_dir_all(&dir); let _ = std::fs::remove_file(&run_path); return Err(e); }
 
     let rollback = |upto: usize| {
         for (i, (t, cur)) in targets.iter().enumerate().take(upto) {
@@ -373,6 +391,7 @@ pub fn apply_changes(p: &Paths, wt: &str, label: &str, changes: &[Change]) -> Re
         if let Err(e) = res {
             rollback(i + 1);
             let _ = std::fs::remove_dir_all(&dir);
+            let _ = std::fs::remove_file(&run_path);
             return Err(e);
         }
     }

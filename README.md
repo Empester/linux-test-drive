@@ -94,6 +94,12 @@ flowchart LR
 
 After changing the setup in the app, Apply again before loading the mission in War Thunder. Changing a control in the editor alone does not update the game's files.
 
+### Confirming the game installation
+
+Before the first Apply to a selected War Thunder folder, the app shows its canonical path, source and short installation ID. Confirm that it is the intended live or development installation. The confirmation is stored in `data/installation-pin.json`; subsequent Applies to the same installation do not prompt again. If the selected folder resolves to a different installation, the app asks again. A direct backend Apply without a matching confirmation is refused.
+
+Settings → War Thunder shows the selected live and development installation identities. Use **Refresh identity** after changing a folder. An installation ID identifies the resolved folder path; it does not identify your War Thunder account.
+
 ### Finding the game manually
 
 Steam libraries can live on another drive. Steam's **Browse local files** action is a reliable way to find the installation you are actually using.
@@ -244,6 +250,19 @@ sudo apt install libqt6webenginewidgets6 libqt6webchannel6 qt6-wayland
 
 Package availability and versions depend on the distribution. Keep a prebuilt Qt executable with a compatible runtime, or build it against the Qt installation on the target machine. Qt's [deployment documentation](https://doc.qt.io/qt-6/qtwebengine-deploying.html) describes its runtime components.
 
+### Interface customization
+
+Open **Settings → Look → Customize interface** for optional appearance and layout controls. An installation with no `data/customization.json` keeps the original colors, typography, title bar, vehicle view and panel widths. The settings file is shared by GTK and Qt.
+
+- Choose accent, panel and text colors; corner radius; compact or spacious density; font and text scale.
+- Adjust the existing title bar and vehicle-browser width. These controls change the current layout only after you move them.
+- Enable a backdrop derived from the selected vehicle picture. The option is off by default.
+- Choose whether the vehicle list opens on All, Recent, Favourites or an optional Dashboard. All remains the default. Dashboard cards can show the last vehicle, favourites, recent vehicles and last applied run; select only the cards you want.
+- Save a named theme, load it later, or use **Copy theme** and **Import theme** to exchange its JSON settings. Theme JSON contains appearance options, not game paths or app data.
+- Use **Reset appearance** to return to the original interface. Saved named themes remain available.
+
+Color and layout adjustments apply immediately. A theme can be reset without changing mission settings, backups or toolkit selection.
+
 ### KDE decoration buttons
 
 **Settings → Look → Window Decorations → System** reads KDE's selected decoration from `kwinrc` and uses the installed **Aurorae SVG** button artwork in the app's existing title bar.
@@ -285,7 +304,27 @@ Scrollbars use compact, theme-coloured styling across the app, including nested 
 
 ## Tools and Accessories
 
-Open **Tools** in the title bar. **Overview** contains the game launcher, memory tools, skin management, settings profiles and report creation. **Accessories** contains optional notices, the notebook and storage inspector.
+Open **Tools** in the title bar. **Overview** contains the game launcher, memory tools, skin management, settings profiles and report creation. **Accessories** contains optional notices, the notebook and storage inspector. **Lab** contains applied-run history, reproduction packages, favourite-vehicle change tracking and Course Studio. Lab work runs on demand; opening the app does not scan the database or generate a mission.
+
+### Applied runs and reproduction packages
+
+Each normal **Apply** records the vehicle, session settings and checksums of the generated files in a compressed local run record. In **Tools → Lab**, mark a run **Worked** or **Failed**, clone its setup into a preset, or export a ZIP containing the setup and generated files. Run records live in `data/lab/runs/` separately from Undo backups, so pruning an old backup does not erase comparison history. The ZIP contains an installation fingerprint rather than the full game-folder path. Review it before sharing: setup choices and generated mission text are included.
+
+**Import package** checks the ZIP's file sizes and checksums and adds its setup as a preset. Import alone does not write to War Thunder. Compare a working and failing run of the same vehicle to see changed setup fields and create a midpoint preset that restores half those fields from the working run. You can apply and test that preset, mark its outcome, then repeat. This is a guided comparison, not an automatic diagnosis of why a game build behaves differently.
+
+The first Apply to a selected game installation asks you to confirm the resolved folder and pins it in `data/installation-pin.json`. If the selected folder changes, Apply asks again. This also protects Course Studio writes. The confirmation records your choice; it does not modify the game by itself.
+
+### Favourite vehicle changes
+
+**Compare Favourite Vehicles** compares your currently starred vehicles with the database baseline. The app captures a baseline before a database update and reports changed fields on demand. **Use Current Database as Baseline** starts a new comparison period. Vehicles added to favourites after the old baseline are not reported as database changes from that earlier period.
+
+### Course Studio
+
+Course Studio is under **Tools → Lab** and loads its terrain view only when opened. Apply the standard ground mission first, then draw 2–12 ordered checkpoints around its player spawn, choose two endpoints for five braking distance markers, or schedule existing shooter units for a threat rehearsal. The map uses local terrain heights; preview shows the output path, route length and marker count before writing.
+
+**Apply Lab Mission** writes `UserMissions/Empester/empester_lab_ground.blk`, a separate mission with its own Undo backup. The normal ground mission remains available. The app refuses to overwrite a Lab mission edited outside the app. The braking result is an interval you select after driving; **Save Braking Result** stores that manual observation in the notebook. Course drafts are saved locally under `data/lab/`.
+
+Course Studio is experimental. Its generated triggers follow War Thunder CDK's documented mission actions, but the mission has not been validated inside every War Thunder version. Preview and Undo help inspect and reverse a generated mission; they cannot prove in-game trigger behavior.
 
 ### Starting the game and checking memory
 
@@ -628,17 +667,17 @@ For memory comparisons, `scripts/process_memory.py` sums proportional memory acr
 
 ## Feature roadmap
 
-These are proposed additions, not controls available in the current build.
+These are further ideas, not controls available in the current build.
 
 | Idea | What it would add | Why it belongs here |
 | --- | --- | --- |
 | **Controlled A/B tests** | Duplicate a setup into linked A/B cases, lock the common conditions, and highlight the one changed parameter. | Makes ammunition, radar, flight-model and tuning comparisons repeatable instead of relying on memory. |
 | **Range-ladder builder** | Place a sequence of targets at specified distance intervals, with terrain-aware placement where supported. | Reduces repetitive target editing for penetration, ranging and sensor tests. |
-| **Setup-linked notebook entries** | Attach the exact vehicle, loadout, map and environment snapshot to a saved result, with a way to reopen that configuration. | Turns a useful observation into a test that can actually be repeated later. |
+| **Setup-linked notebook entries** | Attach an applied-run record directly to a notebook result. | Connects the existing Lab setup snapshot to a written observation. |
 | **Scenario matrix** | Build a small queue of related presets across selected weather, time or loadout values, while leaving mission launch under the user's control. | Gives structured test coverage without repeatedly rebuilding nearly identical scenarios. |
 | **Post-update compatibility audit** | Compare the last applied setup's game/database context with the current installation and show the affected paths and options. | Helps explain what needs to be reviewed after a patch, beyond a generic changed-file count. |
 
-The first priority would be setup-linked notebook entries, followed by controlled A/B tests. Both build on existing presets, share codes and notes without adding a background service or changing the normal Apply workflow.
+Lab run comparison and midpoint presets provide the foundation for the proposed comparison and notebook features without changing the normal Apply workflow.
 
 ## Credits and license
 

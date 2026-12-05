@@ -52,7 +52,13 @@ Then:
     scripts/package.sh       # release build -> dist/Empester-Test-Drive-1.0-Linux/ (+ .tar.gz)
     cd src-tauri && cargo run   # dev run: finds ../resources, keeps data/ beside the binary in target/debug
 
-Backend tests (no GUI libraries needed): `cargo test` in this folder (33 tests).
+`package.sh` builds the GTK + Qt dual-shell package when the Qt 6 development packages are installed, and
+a GTK-only package when they are not (`TD3_REQUIRE_QT=1` makes that an error instead). The v1.0 release was
+built GTK-only for this reason: the Qt 6 runtime libraries were present but `Qt6WidgetsConfig.cmake` and
+`Qt6WebEngineWidgetsConfig.cmake` were not, so the Qt shell could not be compiled. The GTK launcher embeds
+its Skin Browser scripts with `include_str!`, so nothing in the GTK-only package depends on `native-qt/`.
+
+Backend tests (no GUI libraries needed): `cargo test` in this folder (76 tests).
 Against a real install: `WT=~/Games/WarThunder cargo run --release --example realcheck -p td3-core`; render a map: `cargo run --release --example gridpng -p td3-core -- <level.bin> out.pgm`.
 Live network test: `cargo test -p td3-core --test live -- --ignored`.
 

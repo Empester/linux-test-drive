@@ -22,7 +22,8 @@ mail@empester.com
 - **Safe to use.** Every file is backed up before it is written, the write is verified, and every Apply is
   reversible.
 - **Not a black box.** Before anything is written you can read the exact files that will change.
-- **Native on Linux.** GTK or Qt, Wayland or X11, KDE window buttons, and no second browser runtime.
+- **Native on Linux.** GTK shell, Wayland or X11, KDE window buttons, and no second browser runtime.
+  (The optional Qt shell is built from source — see [GTK or Qt](#gtk-or-qt).)
 - **One portable folder.** Settings, backups, pictures, databases and skins all live beside the app.
 
 ---
@@ -37,13 +38,13 @@ cd Empester-Test-Drive-1.0-Linux
 ./empester-test-drive
 ```
 
-Keep the folder together — the Qt shell, backend, frontend, database and maps belong to the package.
-Moving only the launcher leaves parts of the app unavailable.
+Keep the folder together — the frontend, database and maps belong to the package. Moving only the
+launcher leaves parts of the app unavailable.
 
 If permissions were lost while extracting:
 
 ```bash
-chmod +x empester-test-drive empester-qt td3-host
+chmod +x empester-test-drive
 ```
 
 On first start the app loads its database, prepares vehicle pictures and looks for War Thunder. If it
@@ -91,7 +92,7 @@ Changing something in the app does **not** change the game until you press Apply
 | **Apply and undo** | Backup, verify, preview, and step back through every Apply. |
 | **Skin Browser** | Browse War Thunder Live and install skins without leaving the app. Drop a `.zip`, `.7z` or `.rar` on the window to install one. |
 | **Look** | Reworked app styles with animated backgrounds, custom cursors, a Glass slider, a 30 FPS background option, and 18 extra built-in themes. |
-| **Shells and desktops** | GTK or Qt, Wayland or X11, and KDE Aurorae button artwork in the existing title bar. |
+| **Shells and desktops** | GTK shell, Wayland or X11, and KDE Aurorae button artwork in the existing title bar. |
 | **Tools** | Start the game, inspect memory, manage skins, save settings profiles, run Lab comparisons and write a diagnostic report. |
 
 Some switches change a vehicle beyond its normal configuration. They are marked **Experimental**, and their
@@ -105,8 +106,8 @@ behaviour can change with a game patch. Change one at a time if a mission refuse
 |---|---|
 | **Desktop** | A graphical Wayland or X11 session. |
 | **War Thunder** | A complete install with `aces.vromfs.bin`, writable by your user. |
-| **GTK runtime** | GTK 3 and WebKitGTK 4.1 — needed by the main launcher even if you switch to Qt. |
-| **Qt runtime** *(optional)* | Qt 6 WebEngine Widgets and WebChannel, matching the packaged Qt binary. |
+| **GTK runtime** | GTK 3 and WebKitGTK 4.1 — the launcher is a GTK/WebKitGTK application. |
+| **Qt runtime** *(optional)* | Only for the optional Qt shell, which this package does not include; nothing else needs it. |
 | **Python 3** *(optional)* | Only to read your KDE Aurorae SVG window-button theme. Standard library only. |
 | **Internet** *(optional)* | For database and picture downloads, update checks and the Skin Browser. Everything else works offline. |
 
@@ -117,33 +118,31 @@ Debian/Ubuntu runtime packages:
 
 ```bash
 sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0
-# optional Qt shell:
-sudo apt install libqt6webenginewidgets6 libqt6webchannel6 qt6-wayland
 ```
 
 ---
 
 ## GTK or Qt
 
-Both shells run the same editor and the same Rust mission logic; only the window around it changes.
+The **released package is GTK only**. The launcher is a Tauri/GTK 3 application with WebKitGTK holding
+the web view, and it runs the full editor and the full mission logic on its own. Nothing in this package
+needs Qt.
 
-| | GTK | Qt |
-|---|---|---|
-| Shell | Tauri / GTK 3 | Qt Widgets |
-| Web renderer | WebKitGTK | Qt WebEngine |
-| Game logic | Shared Rust backend | Same backend over private pipes |
-| Default | Yes | Optional |
-
-Switch in **Settings → Look → Native Toolkit**, then press **Restart to Apply**.
-
-If a Qt launch goes wrong, recover with:
+The project also has an optional **Qt shell** that puts the same editor inside Qt Widgets/WebEngine and
+talks to the same Rust backend over private pipes instead of the GTK stack. It is not in this package
+because it must be compiled against Qt 6 development packages:
 
 ```bash
-TD3_SHELL=gtk ./empester-test-drive
+sudo apt install qt6-base-dev qt6-webengine-dev qt6-webchannel-dev
+scripts/package.sh          # now produces the GTK + Qt dual-shell package
 ```
 
+Without those packages `scripts/package.sh` builds the GTK-only package instead of failing, which is
+exactly what produced the release you downloaded. The launcher degrades gracefully: if a saved setting
+asks for Qt and the shell is not present, it prints a note and starts GTK instead.
+
 Browser logins are not shared between the two toolkits, because WebKit and Chromium keep separate cookie
-stores. You may need to sign in to War Thunder Live again after switching.
+stores. If you build and switch to Qt, you may need to sign in to War Thunder Live again.
 
 ---
 
@@ -237,27 +236,36 @@ versions, and the shortest steps that reproduce the issue.
 
 ## Building from source
 
-Development packages:
+Development packages for the GTK launcher:
 
 ```bash
-sudo apt install build-essential cmake pkgconf python3 patchelf \
+sudo apt install build-essential pkgconf python3 patchelf \
   libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
-  libjavascriptcoregtk-4.1-dev librsvg2-dev \
-  qt6-base-dev qt6-webengine-dev qt6-webchannel-dev
+  libjavascriptcoregtk-4.1-dev librsvg2-dev
 ```
 
-Build the portable package (GTK launcher, Qt shell, Rust worker, frontend, database, maps):
+Add the Qt 6 packages only if you also want the optional Qt shell:
+
+```bash
+sudo apt install cmake qt6-base-dev qt6-webengine-dev qt6-webchannel-dev
+```
+
+Build the portable package:
 
 ```bash
 scripts/package.sh
 # -> dist/Empester-Test-Drive-1.0-Linux/ and .tar.gz
 ```
 
-Or build the pieces individually:
+`package.sh` builds whatever the machine can build: with the Qt 6 development packages present it lays out
+the GTK + Qt dual-shell package, and without them it produces the GTK-only package instead of stopping.
+Set `TD3_REQUIRE_QT=1` to make a missing Qt toolchain an error.
+
+Build the pieces individually:
 
 ```bash
-cargo build --release --manifest-path src-tauri/Cargo.toml   # GTK shell
-scripts/build_qt.sh                                          # Qt shell + td3-host
+cargo build --release --manifest-path src-tauri/Cargo.toml   # GTK launcher
+scripts/build_qt.sh                                          # optional: Qt shell + td3-host
 ```
 
 Run a development build:
@@ -266,8 +274,8 @@ Run a development build:
 cargo run --manifest-path src-tauri/Cargo.toml
 ```
 
-Qt 6.6 or newer is required to build the Qt shell. A prebuilt binary may need a newer Qt runtime than your
-distribution ships; check with `./empester-qt --check`.
+Qt 6.6 or newer is required to build the Qt shell, and a Qt binary built on one distribution may need a
+newer Qt runtime than another ships. Check a Qt build with `./empester-qt --check`.
 
 ---
 
@@ -289,14 +297,14 @@ Playwright respectively. `scripts/process_memory.py` measures proportional memor
 
 | Variable | Effect |
 |---|---|
-| `TD3_SHELL=gtk` / `qt` | Force a toolkit for this launch. |
+| `TD3_SHELL=gtk` / `qt` | Force a toolkit for this launch. `qt` falls back to GTK when no Qt shell is installed. |
 | `TD3_BACKEND=auto` / `wayland` / `x11` | Force a window system. |
 | `TD3_DATA_DIR=/absolute/path` | Use a different data folder. |
 | `TD3_EXE_DIR=/absolute/path` | Point resource discovery at a package folder. |
-| `TD3_SHELL_DIR=/absolute/path` | Where the GTK launcher finds the Qt companion files. |
+| `TD3_SHELL_DIR=/absolute/path` | Where the GTK launcher looks for an optional Qt shell. |
 | `TD3_PICKER=gtk` | Use the toolkit file picker instead of KDE's `kdialog`. |
 | `TD3_DEBUG=1` | Extra diagnostic output. |
-| `QTWEBENGINE_CHROMIUM_FLAGS` | Replace the Qt shell's default Chromium flags. |
+| `QTWEBENGINE_CHROMIUM_FLAGS` | Replace the Qt shell's default Chromium flags (Qt builds only). |
 | `WEBKIT_DISABLE_DMABUF_RENDERER` | Override the GTK renderer workaround. |
 
 ---
@@ -307,7 +315,7 @@ Playwright respectively. `scripts/process_memory.py` measures proportional memor
 |---|---|
 | `crates/td3-core/` | Game discovery, mission writing, backups, databases, pictures, skins, terrain, memory tools. |
 | `src-tauri/` | GTK/Tauri shell, IPC commands, local file protocol, GTK Skin Browser. |
-| `native-qt/` | Qt shell and the host-API bridge. |
+| `native-qt/` | Optional Qt shell and the host-API bridge. |
 | `frontend/` | Shared interface assets, bundled fonts and sidecar scripts. |
 | `scripts/` | Packaging, frontend pipeline, KDE reader, smoke checks. |
 | `resources/` | Bundled database and maps. |

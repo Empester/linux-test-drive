@@ -1,26 +1,30 @@
 {
-  "dbVersion": "3.11",
+  "dbVersion": "3.14",
   "schema": 1,
-  "gameVersion": "2.59.0.92",
-  "gamePatch": "2.59",
-  "built": "2026-11-01T11:21:00Z",
-  "newIds": [],
+  "gameVersion": "2.61.0.64",
+  "gamePatch": "2.61",
+  "built": "2026-12-04T22:17:22Z",
+  "newIds": [
+    "cn_t_34_85_tpo_50",
+    "germ_sub_type_21",
+    "us_pce_842_class"
+  ],
   "files": {
     "ground.json": {
-      "count": 1247,
-      "sha256": "fe1292d5daf94352aadea4140c15bf1f8e92d8a3a0bb2cb978f547ab642b5fb0"
+      "count": 1260,
+      "sha256": "45ded649d438163ba8a39387db47f279f89b79a306972df52b07cf89206242da"
     },
     "air.json": {
-      "count": 1369,
-      "sha256": "18f67439acac32103ff8ab1e6874cfda792e5bc3a589250bcc4951804d974f0b"
+      "count": 1379,
+      "sha256": "f7dd3ddf6717147190969156bcecc667cfbe5ab33ba48f7b84e7185ddc831dea"
     },
     "heli.json": {
-      "count": 113,
-      "sha256": "cfce76de7a9722ebdb64ee6c447b534ada4ab4fc1603c0520db99f2b02d33567"
+      "count": 114,
+      "sha256": "36316ea4532ef2754ad005e4acffc23463573906833c720cfe34f1d77e5dd4db"
     },
     "naval.json": {
-      "count": 590,
-      "sha256": "2feea30735a226c79c061ac6837bf9df699cde8817e9c3fe2953c9ed8bf6e2c9"
+      "count": 613,
+      "sha256": "25b39405709aa0e6e2a0f20c60ef86975688dd6b734568c8b4773ca08f437cb5"
     }
   }
 }

@@ -1,8 +1,44 @@
 # Empester Test Drive 1.0 Linux
 
-A native Linux build of the War Thunder test-drive tool, reverse-engineered from the Windows `TestDrive3-Setup-3.0.0-alpha.24.3.exe` (NSIS → Tauri 2.12 / Rust app,
-React frontend, War Thunder tool). SHA-256 of the installer:
-`4671bce5b3657c998eba8565b7e2062b5c426ef15f1e08657e28e37de7f53f67`.
+A native Linux build of the War Thunder test-drive tool, reverse-engineered from the Windows
+`TestDrive3-Setup-3.0.0-alpha.25.exe` (NSIS → Tauri 2.12 / Rust app, React frontend, War Thunder tool).
+SHA-256 of the installer:
+`b64e171aa83993bbde0d680920c7d27cacf5ceb08806316fd77efe6bef0ad4d6`
+(previous base, alpha.24.3: `4671bce5b3657c998eba8565b7e2062b5c426ef15f1e08657e28e37de7f53f67`).
+
+## What alpha.25 brought (all ported)
+
+- **Vehicle Database 3.14** for War Thunder 2.61: 1260 ground, 1379 air, 114 heli, 613 naval (+47
+  vehicles, 490 BR changes), `extra_weapons.json` with 337 Dev Server weapons, and weapon paths
+  normalised to lowercase `gamedata/…` (which is what the engine asks for on Linux).
+- **New Experimental switches**: No Recoil, AoA Unlock, Thrust Vectoring, Engine Swap, No Bomb Speed
+  Limit, Pilot Model (23 crew presets).
+- **Missile Counts**: 188 aircraft gained per-pylon `count`, so twin rails show the full load.
+- **Time of Day** is written as a canonical value, so night/dusk work in every UI language.
+- **UI**: reworked Ask3lad/Terminal/Military/Satellite styles with live backgrounds, custom cursors,
+  a Glass slider, and a 30 FPS background switch that pauses in the background.
+
+The Rust side did not change: the same 55 IPC commands and the same 102 crate versions. Everything
+above lives in the frontend bundle and the database.
+
+## Rebuilding the frontend from a new installer
+
+The 3.0 frontend is one minified bundle, and `scripts/rebrand_frontend.py` edits it by exact-string
+anchors. A new upstream release renames those (alpha.25 renamed almost all of them: the update host,
+the support dialog `Vb`, the decal image, the ammo components `v8e`/`k8e`/`D8e`, the stats helpers
+`DT`/`xs`/`iv`/`Qi`/`MT`). Each step asserts, so a changed bundle fails with the name of the step
+instead of half-applying. The pipeline is:
+
+    7z x -o/tmp/td3 TestDrive3-Setup-<ver>.exe
+    python3 scripts/extract_assets.py /tmp/td3/ask3lad-testdrive3.exe /tmp/td3/frontend
+    python3 -I scripts/patch_frontend.py  /tmp/td3/frontend/assets/index-*.js
+    python3 -I scripts/rebrand_frontend.py /tmp/td3/frontend
+    python3 -I scripts/add_themes.py       /tmp/td3/frontend
+    # then copy frontend/{index.html,assets} over this project's frontend/
+
+`patch_frontend.py` and `add_themes.py` find their anchors by pattern, not by the minified variable
+name, so they need no edits between releases. `rebrand_frontend.py` is the one to re-anchor.
+
 
 ## Build and run
 
@@ -81,7 +117,7 @@ Opening User Skins used to launch an unrelated site in the system browser. Cause
 
 - `frontend/` — the web UI: extracted from the exe's embedded assets (`scripts/extract_assets.py`), then `scripts/patch_frontend.py` (Linux path fixes) and `scripts/rebrand_frontend.py` (names, removals, FAQ, ammo cards). Both patch scripts are asserted and safe to run twice.
   The UI already had a Linux branch (`td3file://localhost/`), so it needed almost nothing.
-- `resources/` — shipped `database/` (1247 ground, 1369 air, 113 heli, 590 naval vehicles) and `maps/`.
+- `resources/` — shipped `database/` (3.14 for War Thunder 2.61: 1260 ground, 1379 air, 114 heli, 613 naval vehicles, plus `extra_weapons.json` with 337 Dev Server weapons) and `maps/`.
 - `crates/td3-core/` — the backend, rebuilt from the frontend's host-API contract (its mock host
   documents every command), strings in the binary, and the project's public GitHub release.
 - `src-tauri/` — thin shell: 41 commands with the same names/args as the original, the `td3file`
@@ -96,6 +132,7 @@ Opening User Skins used to launch an unrelated site in the system browser. Cause
 | apply / list / restore / clear backups, stale-file guard, read-back verify, rollback | done, tested |
 | install_missing / install_map | done, tested. Air and Naval test drives ship only a `.blk`; their level data is the game's own `air_denmark.bin` / `iwo_jima.bin`, copied under the custom names (all-or-nothing) |
 | Database + dev database download (sha256 verified) | done, tested against the live release |
+| **Vehicle database: always the newest, one click** | done, tested against the live feed. Settings > Vehicle Database > Check Now asks `db_status`, which returns `update`, `repair` or `none`. Versions compare field by field (`3.14` beats `3.9`; the old `parseFloat` comparison read both as 3.1 and kept the older database), and the installed files are checked against their manifest, so a damaged same-version copy is offered as a repair. A download is rejected unless its sha256 matches the feed and the unpacked files match their own manifest, and the previous database is only moved aside after that. 3.14 ships built in, so the app also works offline. |
 | Picture packs (resumable), new-pictures | done. Packs are flat zips: they unpack (streamed from disk, not RAM) into `Assets/previews/<kind>/`. The folder must **not** be named `Vehicle_Previews` — the UI then expects War Thunder's own `Tank_Previews/` layout. Pictures from earlier builds are migrated automatically at startup (tested on a copy of real data: 3,169 moved) |
 | vromfs/BLK reading (`wt_blk`, same crate as the original), flight models, game version | **verified against a real install** (WT 2.61.0.44): game version, flight models, tank/sensor/weapon blk files |
 | Tauri shell | compiles clean against WebKitGTK 4.1 (`cargo check`) |
@@ -122,7 +159,7 @@ The decoded vromf (~60 MB) and a level's heightmap (up to ~60 MB) are cached onl
   no `content/pkg_local` override layering.
 - A skin folder belongs to a vehicle when it contains `<vehicle id>.blk`; the preview picture is saved as `preview.<ext>` in the skin folder; the `skins` event kinds `added` / `pic` / `use`. Skin archives with one top-level folder are flattened into `UserSkins/<that folder>`, otherwise named after the archive.
 - `find_dev_server` search folders. Window size (1366×860, minimum 1100×680) — the original's config wasn't recovered.
-- App icon and the brand mark are a plain white E on the app's gradient, drawn for this port.
+- App icon and brand mark are a centered geometric black E on a white rounded-square tile, drawn for this port.
 - Database versions compare as floats, matching the frontend's `parseFloat` (so 3.9 > 3.13).
 
 ## Memory (RAM) work

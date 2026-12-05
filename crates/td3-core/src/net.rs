@@ -36,26 +36,52 @@ pub struct DbInfo {
     pub server: Option<String>,
 }
 
-fn manifest_version(dir: &Path) -> Option<f64> {
+/// Version order for database names, dotted with an optional `dev-` prefix: `dev-2.62.0.21`,
+/// `3.14`, `3.9.1`. Compared field by field as numbers, so `3.14` is newer than `3.9` (a plain
+/// `parseFloat` reads both as 3.1 and would keep the older database). A missing field counts as 0.
+pub fn version_key(v: &str) -> Vec<u64> {
+    v.trim()
+        .trim_start_matches("dev-")
+        .split(['.', '-', '_'])
+        .map(|f| f.parse::<u64>().unwrap_or(0))
+        .collect()
+}
+
+/// Is `a` a newer database version than `b`?
+pub fn version_newer(a: &str, b: &str) -> bool {
+    let (ka, kb) = (version_key(a), version_key(b));
+    let n = ka.len().max(kb.len());
+    for i in 0..n {
+        match ka.get(i).copied().unwrap_or(0).cmp(&kb.get(i).copied().unwrap_or(0)) {
+            std::cmp::Ordering::Greater => return true,
+            std::cmp::Ordering::Less => return false,
+            std::cmp::Ordering::Equal => {}
+        }
+    }
+    false
+}
+
+fn manifest_version(dir: &Path) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).ok()?).ok()?;
     match &v["dbVersion"] {
-        serde_json::Value::String(s) => s.parse().ok(),
-        serde_json::Value::Number(n) => n.as_f64(),
+        serde_json::Value::String(s) => Some(s.clone()),
+        serde_json::Value::Number(n) => Some(n.to_string()),
         _ => None,
     }
 }
 
 /// Newest usable database: the shipped one or a downloaded one.
 pub fn find_database(p: &Paths) -> Option<PathBuf> {
-    let mut best: Option<(f64, PathBuf)> = None;
+    let mut best: Option<(Vec<u64>, PathBuf)> = None;
     let mut cands = vec![p.exe_dir.join("database")];
     if let Ok(rd) = std::fs::read_dir(p.databases_dir(false)) {
         cands.extend(rd.flatten().map(|e| e.path()));
     }
     for c in cands {
         if let Some(v) = manifest_version(&c) {
-            if best.as_ref().is_none_or(|(bv, _)| v > *bv) {
-                best = Some((v, c));
+            let key = version_key(&v);
+            if best.as_ref().is_none_or(|(bv, _)| key > *bv) {
+                best = Some((key, c));
             }
         }
     }
@@ -70,7 +96,8 @@ pub fn find_dev_database(p: &Paths) -> Option<PathBuf> {
         .map(|e| e.path())
         .filter(|d| d.join("manifest.json").is_file())
         .collect();
-    dirs.sort();
+    // by the version in the manifest, not the folder name, so `dev-2.62.0.21` beats `dev-2.9.0.1`
+    dirs.sort_by_key(|d| manifest_version(d).map(|v| version_key(&v)).unwrap_or_default());
     dirs.pop()
 }
 
@@ -94,11 +121,63 @@ fn fetch_info(file: &str) -> Res<DbInfo> {
     Ok(i)
 }
 
+/// Read `manifest.json` and answer whether every file it lists is on disk with the listed sha256.
+/// A truncated or edited database fails here, so a repair install can be offered even when the
+/// version number is the same.
+pub fn database_intact(dir: &Path) -> Res<bool> {
+    let manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).map_err(err)?).map_err(|_| "The database's manifest.json can't be read.".to_string())?;
+    let files = manifest.get("files").and_then(|f| f.as_object());
+    let Some(files) = files else { return Ok(true) }; // older manifests list no per-file hashes
+    for (name, info) in files {
+        let Some(want) = info.get("sha256").and_then(|s| s.as_str()) else { continue };
+        let bytes = match std::fs::read(dir.join(name)) {
+            Ok(b) => b,
+            Err(_) => return Ok(false),
+        };
+        if sha256_hex(&bytes) != want.to_ascii_lowercase() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The next step for the vehicle database, in one answer for the UI:
+/// - `update`: a newer version is published
+/// - `repair`: the same version is published but the installed files are damaged
+/// - `none`: the installed database is the newest and intact
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct DbStatus {
+    pub state: &'static str,
+    pub installed: Option<String>,
+    pub info: Option<DbInfo>,
+}
+
+pub fn db_status(p: &Paths) -> Res<DbStatus> {
+    let info = fetch_info("database.json")?;
+    let newest = find_database(p);
+    let installed = newest.as_ref().and_then(|d| manifest_version(d));
+    let state = match &installed {
+        None => "update",
+        Some(v) if version_newer(&info.db_version, v) => "update",
+        // same version: only worth a download if what is on disk doesn't match its own manifest
+        Some(_) => match newest.as_ref().map(|d| database_intact(d)) {
+            Some(Ok(true)) => "none",
+            _ => "repair",
+        },
+    };
+    Ok(DbStatus { state, installed, info: (state != "none").then_some(info) })
+}
+
 pub fn check_db_update(p: &Paths) -> Res<Option<DbInfo>> {
     let info = fetch_info("database.json")?;
-    let remote: f64 = info.db_version.parse().map_err(|_| "The database version isn't a number.".to_string())?;
-    let local = find_database(p).and_then(|d| manifest_version(&d)).unwrap_or(-1.0);
-    Ok((remote > local).then_some(info))
+    let local = find_database(p).and_then(|d| manifest_version(&d));
+    let newer = match &local {
+        Some(v) => version_newer(&info.db_version, v),
+        None => true,
+    };
+    Ok(newer.then_some(info))
 }
 
 pub fn check_dev_db_update(p: &Paths) -> Res<Option<DbInfo>> {
@@ -108,7 +187,76 @@ pub fn check_dev_db_update(p: &Paths) -> Res<Option<DbInfo>> {
 }
 
 fn safe_name(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    s.len() <= 64
+        && s.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
+fn version_dir(root: &Path, version: &str) -> Res<PathBuf> {
+    let bad = || "The database version isn't valid.".to_string();
+    if !safe_name(version) {
+        return Err(bad());
+    }
+    let dest = root.join(version);
+    if dest.parent() != Some(root) || dest.file_name().and_then(|n| n.to_str()) != Some(version) {
+        return Err(bad());
+    }
+    Ok(dest)
+}
+
+fn staging_tag() -> String {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    format!("{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+}
+
+fn move_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to)
+}
+
+fn free_aside(preferred: &Path) -> Res<PathBuf> {
+    let name = preferred.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    for n in 0..1000 {
+        let cand = if n == 0 { preferred.to_path_buf() } else { preferred.with_file_name(format!("{name}.{n}")) };
+        if std::fs::symlink_metadata(&cand).is_err() {
+            return Ok(cand);
+        }
+    }
+    Err(format!("There is no free place in {} to set the installed database aside.", preferred.display()))
+}
+
+fn commit_dir(staged: &Path, dest: &Path, old: &Path, mv: impl Fn(&Path, &Path) -> std::io::Result<()>) -> Res<()> {
+    let mut aside: Option<PathBuf> = None;
+    if dest.exists() {
+        let free = match free_aside(old) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(staged);
+                return Err(e);
+            }
+        };
+        mv(dest, &free).map_err(|e| {
+            let _ = std::fs::remove_dir_all(staged);
+            format!("Couldn't replace the old database: {e}. The installed one was kept.")
+        })?;
+        aside = Some(free);
+    }
+    if let Err(e) = mv(staged, dest) {
+        let _ = std::fs::remove_dir_all(staged);
+        return Err(match &aside {
+            None => format!("Couldn't install the database: {e}. Nothing was written."),
+            Some(free) if mv(free, dest).is_ok() => {
+                format!("Couldn't install the database: {e}. The installed one was kept.")
+            }
+            Some(free) => format!(
+                "Couldn't install the database: {e}. The database you had could not be put back; it is still in {}.",
+                free.display()
+            ),
+        });
+    }
+    if let Some(free) = aside {
+        let _ = std::fs::remove_dir_all(&free);
+    }
+    Ok(())
 }
 
 pub fn extract_zip(bytes: &[u8], dest: &Path) -> Res<usize> {
@@ -132,28 +280,31 @@ pub fn extract_zip(bytes: &[u8], dest: &Path) -> Res<usize> {
 
 /// Download, verify the sha256, unpack beside the target, then move into place.
 pub fn install_db_update(p: &Paths, info: &DbInfo, dev: bool) -> Res<PathBuf> {
-    if !safe_name(&info.db_version) {
-        return Err("The database version isn't valid.".into());
-    }
+    let root = p.databases_dir(dev);
+    let dest = version_dir(&root, &info.db_version)?;
     let want = if dev { "The Dev Database download was damaged. Try again." } else { "The database download was damaged. It will try again next time." };
     let bytes = get_bytes(&info.url).map_err(|e| format!("Couldn't download the database: {e}"))?;
     if sha256_hex(&bytes) != info.sha256.to_ascii_lowercase() {
         return Err(want.into());
     }
-    let root = p.databases_dir(dev);
-    let tmp = root.join(format!("{}.td3tmp", info.db_version));
-    let _ = std::fs::remove_dir_all(&tmp);
-    std::fs::create_dir_all(&tmp).map_err(err)?;
-    let res = extract_zip(&bytes, &tmp).and_then(|_| {
-        if tmp.join("manifest.json").is_file() { Ok(()) } else { Err("The downloaded database is incomplete. It will try again next time.".into()) }
+    let tag = staging_tag();
+    let staging = root.join(format!(".{}.new-{}", info.db_version, tag));
+    let old = root.join(format!(".{}.old-{}", info.db_version, tag));
+    let _ = std::fs::remove_dir_all(&staging);
+    std::fs::create_dir_all(&staging).map_err(err)?;
+    let res = extract_zip(&bytes, &staging).and_then(|_| {
+        if staging.join("manifest.json").is_file() { Ok(()) } else { Err("The downloaded database is incomplete. It will try again next time.".into()) }
     });
     if let Err(e) = res {
-        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = std::fs::remove_dir_all(&staging);
         return Err(e);
     }
-    let dest = root.join(&info.db_version);
-    let _ = std::fs::remove_dir_all(&dest);
-    std::fs::rename(&tmp, &dest).map_err(err)?;
+    // the unpacked files must match the manifest they came with, before anything replaces the working copy
+    if !database_intact(&staging)? {
+        let _ = std::fs::remove_dir_all(&staging);
+        return Err("The downloaded database didn't match its own checksums. It will try again next time.".into());
+    }
+    commit_dir(&staging, &dest, &old, move_dir)?;
     Ok(dest)
 }
 
@@ -436,6 +587,211 @@ mod tests {
             std::fs::write(dd.join("manifest.json"), format!("{{\"dbVersion\":\"{v}\"}}")).unwrap();
         }
         assert!(find_database(&p).unwrap().ends_with("3.13"));
+    }
+
+    #[test]
+    fn database_versions_are_compared_by_field_not_as_a_decimal() {
+        // the case a parseFloat gets wrong: 3.14 is newer than 3.9, but both read as 3.1
+        assert!(version_newer("3.14", "3.9"));
+        assert!(!version_newer("3.9", "3.14"));
+        assert!(version_newer("3.10", "3.9"));
+        assert!(version_newer("4.0", "3.14"));
+        assert!(version_newer("2.62.0.21", "2.61.0.64"));
+        assert!(version_newer("dev-2.62.0.21", "2.61.0.64"));
+        assert!(!version_newer("dev-2.62.0.21", "dev-2.62.0.21"));
+        // a shorter version is not newer than its own extension, and a missing field is 0
+        assert!(!version_newer("3.14", "3.14.0"));
+        assert!(version_newer("3.14.1", "3.14"));
+        assert!(!version_newer("", ""));
+    }
+
+    #[test]
+    fn newest_database_folder_wins_numerically_not_by_folder_name() {
+        let d = tempfile::tempdir().unwrap();
+        let p = Paths { exe_dir: d.path().join("exe"), data_dir: d.path().join("data") };
+        // folder names sort the wrong way as text ("3.9" > "3.14")
+        for (dir, v) in [("exe/database", "3.9"), ("data/databases/3.14", "3.14"), ("data/databases/3.10", "3.10")] {
+            let dd = d.path().join(dir);
+            std::fs::create_dir_all(&dd).unwrap();
+            std::fs::write(dd.join("manifest.json"), format!("{{\"dbVersion\":\"{v}\"}}")).unwrap();
+        }
+        assert!(find_database(&p).unwrap().ends_with("3.14"));
+    }
+
+    #[test]
+    fn dev_database_is_picked_by_manifest_version() {
+        let d = tempfile::tempdir().unwrap();
+        let p = Paths { exe_dir: d.path().join("exe"), data_dir: d.path().join("data") };
+        for (dir, v) in [("data/databases-dev/dev-2.9.0.1", "dev-2.9.0.1"), ("data/databases-dev/dev-2.62.0.21", "dev-2.62.0.21")] {
+            let dd = d.path().join(dir);
+            std::fs::create_dir_all(&dd).unwrap();
+            std::fs::write(dd.join("manifest.json"), format!("{{\"dbVersion\":\"{v}\"}}")).unwrap();
+        }
+        assert!(find_dev_database(&p).unwrap().ends_with("dev-2.62.0.21"));
+    }
+
+    #[test]
+    fn integrity_check_finds_missing_and_edited_files() {
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path();
+        let body = b"{\"a\":1}";
+        let good = sha256_hex(body);
+        std::fs::write(db.join("ground.json"), body).unwrap();
+        std::fs::write(db.join("manifest.json"), format!("{{\"dbVersion\":\"3.14\",\"files\":{{\"ground.json\":{{\"sha256\":\"{good}\"}}}}}}")).unwrap();
+        assert!(database_intact(db).unwrap());
+        // edited file
+        std::fs::write(db.join("ground.json"), b"{\"a\":2}").unwrap();
+        assert!(!database_intact(db).unwrap());
+        // missing file
+        std::fs::remove_file(db.join("ground.json")).unwrap();
+        assert!(!database_intact(db).unwrap());
+        // a manifest that lists no hashes is trusted (older format)
+        std::fs::write(db.join("manifest.json"), "{\"dbVersion\":\"3.14\"}").unwrap();
+        assert!(database_intact(db).unwrap());
+    }
+
+    #[test]
+    fn real_database_versions_are_safe_names() {
+        for good in ["3.13", "2.60.0.24", "3.13.0", "dev-2.60.0.24", "dev_3", "v3"] {
+            assert!(safe_name(good), "{good}");
+            let root = Path::new("/data/databases");
+            assert_eq!(version_dir(root, good).unwrap(), root.join(good), "{good}");
+        }
+    }
+
+    #[test]
+    fn path_special_versions_are_refused_before_any_download_or_deletion() {
+        let d = tempfile::tempdir().unwrap();
+        let p = Paths { exe_dir: d.path().join("exe"), data_dir: d.path().join("data") };
+        std::fs::create_dir_all(p.databases_dir(false)).unwrap();
+        let sentinel = p.data_dir.join("keep.txt");
+        std::fs::write(&sentinel, b"mine").unwrap();
+        for bad in [".", "..", "", "../..", "../../data", "/tmp/x", "a/b", "3.13/../..", ".hidden", "-x", "..\\x", "3.13\0"] {
+            assert!(!safe_name(bad), "safe_name accepted {bad:?}");
+            let info = DbInfo {
+                db_version: bad.into(),
+                game_version: "2.61.0.9".into(),
+                schema: 1,
+                sha256: "00".into(),
+                url: "http://127.0.0.1:1/nothing.zip".into(),
+                server: None,
+            };
+            for dev in [false, true] {
+                let e = install_db_update(&p, &info, dev).unwrap_err();
+                assert_eq!(e, "The database version isn't valid.", "{bad:?}");
+                assert!(version_dir(&p.databases_dir(dev), bad).is_err(), "{bad:?}");
+            }
+            assert_eq!(std::fs::read(&sentinel).unwrap(), b"mine", "{bad:?}");
+        }
+        assert!(p.databases_dir(false).is_dir(), "nothing was deleted");
+        assert_eq!(std::fs::read_dir(p.databases_dir(false)).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn failed_replacement_keeps_the_old_database() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("databases");
+        let dest = root.join("3.13");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("manifest.json"), r#"{"dbVersion":"3.13","old":true}"#).unwrap();
+        std::fs::write(dest.join("ground.json"), "old ground").unwrap();
+        let staging = root.join(".3.13.new-test");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("manifest.json"), r#"{"dbVersion":"3.13","old":false}"#).unwrap();
+        std::fs::write(staging.join("ground.json"), "new ground").unwrap();
+        let old = root.join(".3.13.old-test");
+
+        let e = commit_dir(&staging, &dest, &old, |from, to| {
+            if from == staging {
+                Err(std::io::Error::other("simulated commit failure"))
+            } else {
+                std::fs::rename(from, to)
+            }
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated commit failure") && e.contains("kept"), "{e}");
+        assert_eq!(std::fs::read_to_string(dest.join("ground.json")).unwrap(), "old ground");
+        assert!(std::fs::read_to_string(dest.join("manifest.json")).unwrap().contains("\"old\":true"));
+        assert!(!staging.exists(), "the failed staging tree is cleaned up");
+        assert!(!old.exists());
+        assert_eq!(manifest_version(&dest).as_deref(), Some("3.13"));
+
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        std::fs::write(staging.join("ground.json"), "new ground").unwrap();
+        commit_dir(&staging, &dest, &old, move_dir).unwrap();
+        assert_eq!(std::fs::read_to_string(dest.join("ground.json")).unwrap(), "new ground");
+        assert!(!old.exists() && !staging.exists(), "no leftovers beside the database");
+    }
+
+    #[test]
+    fn failed_setting_aside_leaves_the_old_database_in_place() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("databases");
+        let dest = root.join("3.13");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        let staging = root.join(".3.13.new-test");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        let old = root.join(".3.13.old-test");
+        let e = commit_dir(&staging, &dest, &old, |_, _| Err(std::io::Error::other("busy"))).unwrap_err();
+        assert!(e.contains("busy"), "{e}");
+        assert!(dest.join("manifest.json").is_file());
+        assert!(!staging.exists());
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn commit_never_deletes_a_pre_existing_old_path() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("databases");
+        let dest = root.join("3.13");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        std::fs::write(dest.join("ground.json"), "old ground").unwrap();
+        let old = root.join(".3.13.old-test");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("manifest.json"), r#"{"dbVersion":"3.13","recovery":true}"#).unwrap();
+        let staging = root.join(".3.13.new-test");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        std::fs::write(staging.join("ground.json"), "new ground").unwrap();
+
+        commit_dir(&staging, &dest, &old, move_dir).unwrap();
+        assert_eq!(std::fs::read_to_string(dest.join("ground.json")).unwrap(), "new ground");
+        assert_eq!(std::fs::read_to_string(old.join("manifest.json")).unwrap(), r#"{"dbVersion":"3.13","recovery":true}"#, "the recovery copy is untouched");
+        assert!(!staging.exists() && !old.with_file_name(".3.13.old-test.1").exists(), "this update's own staging and aside trees are gone");
+    }
+
+    #[test]
+    fn failed_restore_reports_the_recovery_path_and_keeps_it() {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path().join("databases");
+        let dest = root.join("3.13");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+        std::fs::write(dest.join("ground.json"), "old ground").unwrap();
+        let old = root.join(".3.13.old-test");
+        let staging = root.join(".3.13.new-test");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("manifest.json"), r#"{"dbVersion":"3.13"}"#).unwrap();
+
+        let e = commit_dir(&staging, &dest, &old, |from, to| {
+            if from == dest {
+                std::fs::rename(from, to)
+            } else {
+                Err(std::io::Error::other("simulated move failure"))
+            }
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated move failure"), "{e}");
+        assert!(e.contains(&old.display().to_string()), "the error names the recovery path: {e}");
+        assert!(!e.contains("was kept"), "it is not claimed to be at the destination: {e}");
+        assert!(!e.contains("Nothing was written"), "the old tree did leave its place: {e}");
+        assert!(!dest.join("ground.json").exists(), "the destination does not hold a database");
+        assert_eq!(std::fs::read_to_string(old.join("ground.json")).unwrap(), "old ground", "the recovery copy survives");
+        assert!(!staging.exists(), "only the new staging tree was cleaned up");
     }
 
     #[test]

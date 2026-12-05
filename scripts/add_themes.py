@@ -78,7 +78,8 @@ for sel, body in shared:
 out += ".setrow:has(>.skin){flex-wrap:wrap}.setrow>.skin{flex-wrap:wrap;justify-content:center;flex:1 1 100%;gap:2px;border-radius:16px;padding:4px}\n"
 css += out
 
-m = re.search(r'gb=\[(\{k:"empester".*?\})\]', js)
+# the style list's variable is renamed by the minifier each release (alpha.24.3 `gb`, alpha.25 `Ib`)
+m = re.search(r'([A-Za-z_$][\w$]{1,3})=\[(\{k:"empester".*?)\]', js)
 assert m, "style list not found"
 extra = ",".join('{k:"%s",label:"%s",tip:"%s"}' % (t[0], t[1], t[2]) for t in THEMES)
 js = js[:m.end() - 1] + "," + extra + js[m.end() - 1:]

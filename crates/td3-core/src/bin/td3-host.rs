@@ -48,6 +48,7 @@ fn dispatch(p: &Paths, busy: &AtomicBool, cmd: &str, a: &Value) -> Res<Value> {
         "find_database" => value(net::find_database(p)),
         "find_dev_database" => value(net::find_dev_database(p)),
         "check_db_update" => value(net::check_db_update(p)?),
+        "db_status" => value(net::db_status(p)?),
         "check_dev_db_update" => value(net::check_dev_db_update(p)?),
         "install_db_update" => {let _=td3_core::lab::remember_favorites(p);value(net::install_db_update(p, &get!("info"), false)?)},
         "install_dev_db_update" => value(net::install_db_update(p, &get!("info"), true)?),

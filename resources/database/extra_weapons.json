@@ -1,0 +1,3374 @@
+[
+{
+"id": "cn_250_2_250m44",
+"name": "250-2",
+"blk": "gameData/Weapons/bombGuns/cn_250_2_250m44.blk",
+"trigger": "bombs",
+"mass": 250.0,
+"icon": "bombs_large",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_gp_250_1",
+"name": "250-1",
+"blk": "gameData/Weapons/bombGuns/cn_gp_250_1.blk",
+"trigger": "bombs",
+"mass": 252.2,
+"icon": "bombs_large",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_gp_250_1_incendiary",
+"name": "250-1",
+"blk": "gameData/Weapons/bombGuns/cn_gp_250_1_incendiary.blk",
+"trigger": "bombs",
+"mass": 342.0,
+"icon": "napalm_middle",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_gp_3000_2",
+"name": "3000-2",
+"blk": "gameData/Weapons/bombGuns/cn_gp_3000_2.blk",
+"trigger": "bombs",
+"mass": 2840.0,
+"icon": "bombs_heavy",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_kb1_30kt",
+"name": "☢KB-1 (30 kt)",
+"blk": "gameData/Weapons/bombGuns/cn_kb1_30kt.blk",
+"trigger": "bombs",
+"mass": 350.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "china",
+"nuke": true
+},
+{
+"id": "cn_kb1_5kt",
+"name": "☢KB-1 (5 kt)",
+"blk": "gameData/Weapons/bombGuns/cn_kb1_5kt.blk",
+"trigger": "bombs",
+"mass": 350.0,
+"icon": "bombs_large_nuke",
+"nation": "china",
+"nuke": true
+},
+{
+"id": "de_ju_88g_1_mistel",
+"name": "Mistel",
+"blk": "gameData/Weapons/bombGuns/de_ju_88g_1_mistel.blk",
+"trigger": "bombs",
+"mass": 3500.0,
+"icon": "bombs_large",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_pc1000_rs_ap",
+"name": "PC1000 RS",
+"blk": "gameData/Weapons/bombGuns/de_pc1000_rs_ap.blk",
+"trigger": "bombs",
+"mass": 987.0,
+"icon": "bombs_large_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_pc1800_rs_ap",
+"name": "PC1800 RS",
+"blk": "gameData/Weapons/bombGuns/de_pc1800_rs_ap.blk",
+"trigger": "bombs",
+"mass": 2057.0,
+"icon": "bombs_heavy_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_pc500_rs_ap",
+"name": "PC500 RS",
+"blk": "gameData/Weapons/bombGuns/de_pc500_rs_ap.blk",
+"trigger": "bombs",
+"mass": 490.0,
+"icon": "bombs_large_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_pd500_ap",
+"name": "PD500",
+"blk": "gameData/Weapons/bombGuns/de_pd500_ap.blk",
+"trigger": "bombs",
+"mass": 500.0,
+"icon": "bombs_middle_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sc2500",
+"name": "SC2500",
+"blk": "gameData/Weapons/bombGuns/de_sc2500.blk",
+"trigger": "bombs",
+"mass": 2400.0,
+"icon": "bombs_heavy",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sc250_ja",
+"name": "SC250 J/A",
+"blk": "gameData/Weapons/bombGuns/de_sc250_ja.blk",
+"trigger": "bombs",
+"mass": 252.2,
+"icon": "bombs_large",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sc250_trialen_wasserbombe",
+"name": "SC250 J/A",
+"blk": "gameData/Weapons/bombGuns/de_sc250_trialen_wasserbombe.blk",
+"trigger": "bombs",
+"mass": 265.0,
+"icon": "air_mines",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sc250_wasserbombe",
+"name": "SC250 J/A",
+"blk": "gameData/Weapons/bombGuns/de_sc250_wasserbombe.blk",
+"trigger": "bombs",
+"mass": 252.2,
+"icon": "bombs_large",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sc_ag300",
+"name": "300 kg SC AG",
+"blk": "gameData/Weapons/bombGuns/de_sc_ag300.blk",
+"trigger": "bombs",
+"mass": 300.0,
+"icon": "bombs_large",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sd50",
+"name": "SD50",
+"blk": "gameData/Weapons/bombGuns/de_sd50.blk",
+"trigger": "bombs",
+"mass": 50.0,
+"icon": "bombs_small_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sd70",
+"name": "SD70",
+"blk": "gameData/Weapons/bombGuns/de_sd70.blk",
+"trigger": "bombs",
+"mass": 66.0,
+"icon": "bombs_small_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_sd_10a",
+"name": "SD10C",
+"blk": "gameData/Weapons/bombGuns/de_sd_10a.blk",
+"trigger": "bombs",
+"mass": 10.0,
+"icon": "bombs_small_high_drag",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "fi_100kg_1938",
+"name": "100 Kg Model 1938",
+"blk": "gameData/Weapons/bombGuns/fi_100kg_1938.blk",
+"trigger": "bombs",
+"mass": 103.5,
+"icon": "bombs_middle",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "fi_250kg_1930mod",
+"name": "fi 250kg 1930mod",
+"blk": "gameData/Weapons/bombGuns/fi_250kg_1930mod.blk",
+"trigger": "bombs",
+"mass": 252.2,
+"icon": "bombs_large",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "fi_450kg_1937mod",
+"name": "fi 450kg 1937mod",
+"blk": "gameData/Weapons/bombGuns/fi_450kg_1937mod.blk",
+"trigger": "bombs",
+"mass": 450.0,
+"icon": "bombs_large",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "fi_50kg_1938",
+"name": "50 Kg Model 1938",
+"blk": "gameData/Weapons/bombGuns/fi_50kg_1938.blk",
+"trigger": "bombs",
+"mass": 49.8,
+"icon": "bombs_small",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "fr_125kg_gbu_58_paveway_2",
+"name": "fr 125kg gbu 58 paveway 2",
+"blk": "gameData/Weapons/bombGuns/fr_125kg_gbu_58_paveway_2.blk",
+"trigger": "bombs",
+"mass": 161.2,
+"icon": "guided_bomb_large_laser",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_250_samp_type_25_200_default",
+"name": "fr 250 samp type 25 200 default",
+"blk": "gameData/Weapons/bombGuns/fr_250_samp_type_25_200_default.blk",
+"trigger": "bombs",
+"mass": 247.0,
+"icon": "bombs_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_1930",
+"name": "fr 500kg 1930",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_1930.blk",
+"trigger": "bombs",
+"mass": 508.0,
+"icon": "bombs_special",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_2",
+"name": "fr 500kg 2",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_2.blk",
+"trigger": "bombs",
+"mass": 520.7,
+"icon": "bombs_special",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_3",
+"name": "fr 500kg 3",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_3.blk",
+"trigger": "bombs",
+"mass": 542.0,
+"icon": "bombs_special",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_aasm_500_hammer_gps",
+"name": "AASM 500 GPS",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_aasm_500_hammer_gps.blk",
+"trigger": "atgm",
+"mass": 541.0,
+"icon": "guided_bomb_large_laser",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_aasm_500_hammer_ir",
+"name": "AASM 500",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_aasm_500_hammer_ir.blk",
+"trigger": "atgm",
+"mass": 541.0,
+"icon": "guided_bomb_large_laser",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_500kg_aasm_500_hammer_laser",
+"name": "AASM 500",
+"blk": "gameData/Weapons/bombGuns/fr_500kg_aasm_500_hammer_laser.blk",
+"trigger": "atgm",
+"mass": 541.0,
+"icon": "guided_bomb_large_laser",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_50kg_a",
+"name": "fr 50kg a",
+"blk": "gameData/Weapons/bombGuns/fr_50kg_a.blk",
+"trigger": "bombs",
+"mass": 39.0,
+"icon": "bombs_small",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_50kg_dt2",
+"name": "DT2",
+"blk": "gameData/Weapons/bombGuns/fr_50kg_dt2.blk",
+"trigger": "bombs",
+"mass": 55.7,
+"icon": "bombs_small",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_50kg_type_61c",
+"name": "Type 61C",
+"blk": "gameData/Weapons/bombGuns/fr_50kg_type_61c.blk",
+"trigger": "bombs",
+"mass": 45.8,
+"icon": "bombs_small",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_750lb_m117_cone_90",
+"name": "750 lb M117",
+"blk": "gameData/Weapons/bombGuns/fr_750lb_m117_cone_90.blk",
+"trigger": "bombs",
+"mass": 362.4,
+"icon": "bombs_large",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_an52_30kt_nt",
+"name": "☢AN-52 (30 kt)",
+"blk": "gameData/Weapons/bombGuns/fr_an52_30kt_nt.blk",
+"trigger": "bombs",
+"mass": 680.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "france",
+"nuke": true
+},
+{
+"id": "fr_an52_5kt_nt",
+"name": "☢AN-52 (5 kt)",
+"blk": "gameData/Weapons/bombGuns/fr_an52_5kt_nt.blk",
+"trigger": "bombs",
+"mass": 680.0,
+"icon": "bombs_large_nuke",
+"nation": "france",
+"nuke": true
+},
+{
+"id": "fr_mk18",
+"name": "PW2",
+"blk": "gameData/Weapons/bombGuns/fr_mk18.blk",
+"trigger": "bombs",
+"mass": 546.5,
+"icon": "guided_bomb_large_laser",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "it_100kg_m_vert",
+"name": "SAP 100M",
+"blk": "gameData/Weapons/bombGuns/it_100kg_m_vert.blk",
+"trigger": "bombs",
+"mass": 109.0,
+"icon": "bombs_middle",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_100kg_t_vert",
+"name": "GP 100T",
+"blk": "gameData/Weapons/bombGuns/it_100kg_t_vert.blk",
+"trigger": "bombs",
+"mass": 100.0,
+"icon": "bombs_middle",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_150kg_ap",
+"name": "A.P 160",
+"blk": "gameData/Weapons/bombGuns/it_150kg_ap.blk",
+"trigger": "bombs",
+"mass": 151.1,
+"icon": "bombs_middle",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_50kg_t_vert",
+"name": "GP 50T",
+"blk": "gameData/Weapons/bombGuns/it_50kg_t_vert.blk",
+"trigger": "bombs",
+"mass": 58.0,
+"icon": "bombs_small",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "jp_ijnaf_type_3_number_150_1500kg_ap",
+"name": "1500 kg",
+"blk": "gameData/Weapons/bombGuns/jp_ijnaf_type_3_number_150_1500kg_ap.blk",
+"trigger": "bombs",
+"mass": 1498.6,
+"icon": "bombs_heavy_high_drag",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_type98mod25_250kg",
+"name": "250 kg",
+"blk": "gameData/Weapons/bombGuns/jp_navy_type98mod25_250kg.blk",
+"trigger": "bombs",
+"mass": 242.2,
+"icon": "bombs_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_type99mod25_250kg",
+"name": "250 kg",
+"blk": "gameData/Weapons/bombGuns/jp_navy_type99mod25_250kg.blk",
+"trigger": "bombs",
+"mass": 251.0,
+"icon": "bombs_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_type99mod80_800kg",
+"name": "800 kg",
+"blk": "gameData/Weapons/bombGuns/jp_navy_type99mod80_800kg.blk",
+"trigger": "bombs",
+"mass": 796.8,
+"icon": "bombs_large_high_drag",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type92mod25",
+"name": "250 kg",
+"blk": "gameData/Weapons/bombGuns/jp_type92mod25.blk",
+"trigger": "bombs",
+"mass": 250.0,
+"icon": "bombs_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type92mod50",
+"name": "500 kg",
+"blk": "gameData/Weapons/bombGuns/jp_type92mod50.blk",
+"trigger": "bombs",
+"mass": 495.0,
+"icon": "bombs_special",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type94mod10",
+"name": "100 kg",
+"blk": "gameData/Weapons/bombGuns/jp_type94mod10.blk",
+"trigger": "bombs",
+"mass": 112.8,
+"icon": "bombs_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type94mod5",
+"name": "50 kg",
+"blk": "gameData/Weapons/bombGuns/jp_type94mod5.blk",
+"trigger": "bombs",
+"mass": 48.4,
+"icon": "bombs_small",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "ponybomb500",
+"name": "ponybomb500",
+"blk": "gameData/Weapons/bombGuns/ponybomb500.blk",
+"trigger": "bombs",
+"mass": 508.3,
+"icon": "bombs_special",
+"nation": "",
+"nuke": false
+},
+{
+"id": "su_fab1000x",
+"name": "FAB-1000sv",
+"blk": "gameData/Weapons/bombGuns/su_fab1000x.blk",
+"trigger": "bombs",
+"mass": 1080.0,
+"icon": "bombs_heavy_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab100_short_fin",
+"name": "FAB-100sv",
+"blk": "gameData/Weapons/bombGuns/su_fab100_short_fin.blk",
+"trigger": "bombs",
+"mass": 103.5,
+"icon": "bombs_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab5000",
+"name": "FAB-5000",
+"blk": "gameData/Weapons/bombGuns/su_fab5000.blk",
+"trigger": "bombs",
+"mass": 5080.0,
+"icon": "bombs_heavy",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab500_m54_china",
+"name": "FAB-500M-54",
+"blk": "gameData/Weapons/bombGuns/su_fab500_m54_china.blk",
+"trigger": "bombs",
+"mass": 478.0,
+"icon": "bombs_special",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab50x",
+"name": "FAB-50sv",
+"blk": "gameData/Weapons/bombGuns/su_fab50x.blk",
+"trigger": "bombs",
+"mass": 49.8,
+"icon": "bombs_small",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab_250ts",
+"name": "su fab 250ts",
+"blk": "gameData/Weapons/bombGuns/su_fab_250ts.blk",
+"trigger": "bombs",
+"mass": 252.2,
+"icon": "bombs_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_fab_500ts",
+"name": "su fab 500ts",
+"blk": "gameData/Weapons/bombGuns/su_fab_500ts.blk",
+"trigger": "bombs",
+"mass": 428.0,
+"icon": "bombs_special",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kab_50s",
+"name": "KAB-50S",
+"blk": "gameData/Weapons/bombGuns/su_kab_50s.blk",
+"trigger": "bombs",
+"mass": 50.0,
+"icon": "guided_bomb_yellow",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_ofab100m",
+"name": "OFAB-100M",
+"blk": "gameData/Weapons/bombGuns/su_ofab100m.blk",
+"trigger": "bombs",
+"mass": 114.0,
+"icon": "bombs_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_ofab250_olive",
+"name": "Type 250-2",
+"blk": "gameData/Weapons/bombGuns/su_ofab250_olive.blk",
+"trigger": "bombs",
+"mass": 236.9,
+"icon": "bombs_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_rds37",
+"name": "☢RDS-37 (1.6 Mt)",
+"blk": "gameData/Weapons/bombGuns/su_rds37.blk",
+"trigger": "bombs",
+"mass": 5570.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "ussr",
+"nuke": true
+},
+{
+"id": "su_rds4_30kt_nt",
+"name": "☢RDS-4 (30 kt)",
+"blk": "gameData/Weapons/bombGuns/su_rds4_30kt_nt.blk",
+"trigger": "bombs",
+"mass": 1200.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "ussr",
+"nuke": true
+},
+{
+"id": "su_rds4_5kt_nt",
+"name": "☢RDS-4 (5 kt)",
+"blk": "gameData/Weapons/bombGuns/su_rds4_5kt_nt.blk",
+"trigger": "bombs",
+"mass": 1200.0,
+"icon": "bombs_large_nuke",
+"nation": "ussr",
+"nuke": true
+},
+{
+"id": "swd_250kg_minb_m37b",
+"name": "m/37b",
+"blk": "gameData/Weapons/bombGuns/swd_250kg_minb_m37b.blk",
+"trigger": "bombs",
+"mass": 252.0,
+"icon": "bombs_large",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_50kg_sb_m37a",
+"name": "m/37a",
+"blk": "gameData/Weapons/bombGuns/swd_50kg_sb_m37a.blk",
+"trigger": "bombs",
+"mass": 59.0,
+"icon": "bombs_small",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "uk_12000lb_hc_mki_n33_bomb",
+"name": "H.C. 12000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_12000lb_hc_mki_n33_bomb.blk",
+"trigger": "bombs",
+"mass": 5740.6,
+"icon": "bombs_heavy_small",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_12000lb_hc_mki_n52_bomb",
+"name": "H.C. 12000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_12000lb_hc_mki_n52_bomb.blk",
+"trigger": "bombs",
+"mass": 5740.6,
+"icon": "bombs_heavy_small",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_1650lb_sn_he",
+"name": "1650 lb SNHE",
+"blk": "gameData/Weapons/bombGuns/uk_1650lb_sn_he.blk",
+"trigger": "bombs",
+"mass": 748.0,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_230lbs",
+"name": "H.E. R.F.C. 230 lb",
+"blk": "gameData/Weapons/bombGuns/uk_230lbs.blk",
+"trigger": "bombs",
+"mass": 90.7,
+"icon": "bombs_small",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_4000lb_gp_mk1_mk2_bomb",
+"name": "H.C. 4000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_4000lb_gp_mk1_mk2_bomb.blk",
+"trigger": "bombs",
+"mass": 1627.6,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_4000lb_hc_mk1_bomb",
+"name": "H.C. 4000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_4000lb_hc_mk1_bomb.blk",
+"trigger": "bombs",
+"mass": 1782.6,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_4000lb_hc_mk2_bomb",
+"name": "H.C. 4000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_4000lb_hc_mk2_bomb.blk",
+"trigger": "bombs",
+"mass": 1782.6,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_4000lb_hc_mk3_bomb",
+"name": "H.C. 4000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_4000lb_hc_mk3_bomb.blk",
+"trigger": "bombs",
+"mass": 1782.6,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_4000lb_mc_mk1_mk2_bomb",
+"name": "H.C. 4000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_4000lb_mc_mk1_mk2_bomb.blk",
+"trigger": "bombs",
+"mass": 1782.6,
+"icon": "bombs_heavy_middle",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_500lb_as_mk4",
+"name": "A.S. 500 lb",
+"blk": "gameData/Weapons/bombGuns/uk_500lb_as_mk4.blk",
+"trigger": "bombs",
+"mass": 226.8,
+"icon": "air_mines",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_520lb_herl_mk_1_n",
+"name": "HERL 520 lb Mk.IN",
+"blk": "gameData/Weapons/bombGuns/uk_520lb_herl_mk_1_n.blk",
+"trigger": "bombs",
+"mass": 238.1,
+"icon": "bombs_large",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_8000lb_hc_mki_n33_bomb",
+"name": "H.C. 8000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_8000lb_hc_mki_n33_bomb.blk",
+"trigger": "bombs",
+"mass": 3787.0,
+"icon": "bombs_heavy_middle_black",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_8000lb_hc_mki_n52_bomb",
+"name": "H.C. 8000 lb",
+"blk": "gameData/Weapons/bombGuns/uk_8000lb_hc_mki_n52_bomb.blk",
+"trigger": "bombs",
+"mass": 3787.0,
+"icon": "bombs_heavy_middle_black",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_depth_charge_hedgehog_mortar",
+"name": "Mk.10",
+"blk": "gameData/Weapons/bombGuns/uk_depth_charge_hedgehog_mortar.blk",
+"trigger": "bombs",
+"mass": 29.5,
+"icon": "bombs_large",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "us_1000lb_anm_44",
+"name": "AN-M44 1000 lb",
+"blk": "gameData/Weapons/bombGuns/us_1000lb_anm_44.blk",
+"trigger": "bombs",
+"mass": 438.2,
+"icon": "bombs_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_1000lbs",
+"name": "AN-M65 1000 lb",
+"blk": "gameData/Weapons/bombGuns/us_1000lbs.blk",
+"trigger": "bombs",
+"mass": 453.6,
+"icon": "bombs_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_100lbs",
+"name": "100 lb",
+"blk": "gameData/Weapons/bombGuns/us_100lbs.blk",
+"trigger": "bombs",
+"mass": 45.8,
+"icon": "bombs_small",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_1400lb_m63_ap",
+"name": "1400 lb",
+"blk": "gameData/Weapons/bombGuns/us_1400lb_m63_ap.blk",
+"trigger": "bombs",
+"mass": 640.5,
+"icon": "bombs_heavy_high_drag",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2000lb_agm_130a",
+"name": "AGM-130A",
+"blk": "gameData/Weapons/bombGuns/us_2000lb_agm_130a.blk",
+"trigger": "atgm",
+"mass": 1323.0,
+"icon": "guided_bomb_heavy_laser",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2000lb_gbu_15v21",
+"name": "GBU-15(V)21/B",
+"blk": "gameData/Weapons/bombGuns/us_2000lb_gbu_15v21.blk",
+"trigger": "bombs",
+"mass": 1093.2,
+"icon": "guided_bomb_red",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2000lbs",
+"name": "AN-M66 2000 lb",
+"blk": "gameData/Weapons/bombGuns/us_2000lbs.blk",
+"trigger": "bombs",
+"mass": 907.2,
+"icon": "bombs_heavy_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2000lbs_anm34",
+"name": "us 2000lbs anm34",
+"blk": "gameData/Weapons/bombGuns/us_2000lbs_anm34.blk",
+"trigger": "bombs",
+"mass": 901.3,
+"icon": "bombs_heavy_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2000lbs_m_34",
+"name": "M34 2000 lb",
+"blk": "gameData/Weapons/bombGuns/us_2000lbs_m_34.blk",
+"trigger": "bombs",
+"mass": 907.2,
+"icon": "bombs_heavy_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_300lb_m_31",
+"name": "300 lb",
+"blk": "gameData/Weapons/bombGuns/us_300lb_m_31.blk",
+"trigger": "bombs",
+"mass": 124.2,
+"icon": "bombs_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_500_lb_blu_23b",
+"name": "BLU-23/B",
+"blk": "gameData/Weapons/bombGuns/us_500_lb_blu_23b.blk",
+"trigger": "bombs",
+"mass": 222.3,
+"icon": "napalm_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_500lbs",
+"name": "AN-M64 500 lb",
+"blk": "gameData/Weapons/bombGuns/us_500lbs.blk",
+"trigger": "bombs",
+"mass": 223.0,
+"icon": "bombs_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_600lb_m62_ap",
+"name": "600 lb",
+"blk": "gameData/Weapons/bombGuns/us_600lb_m62_ap.blk",
+"trigger": "bombs",
+"mass": 287.6,
+"icon": "bombs_middle_high_drag",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_600lb_m_32",
+"name": "600 lb",
+"blk": "gameData/Weapons/bombGuns/us_600lb_m_32.blk",
+"trigger": "bombs",
+"mass": 281.7,
+"icon": "bombs_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_b28",
+"name": "☢B28 (1.45 Mt)",
+"blk": "gameData/Weapons/bombGuns/us_b28.blk",
+"trigger": "bombs",
+"mass": 1053.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "usa",
+"nuke": true
+},
+{
+"id": "us_b28_ang45",
+"name": "☢B28 (Angled, 1.45 Mt)",
+"blk": "gameData/Weapons/bombGuns/us_b28_ang45.blk",
+"trigger": "bombs",
+"mass": 1053.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "usa",
+"nuke": true
+},
+{
+"id": "us_b83",
+"name": "☢B83 (1.2 Mt)",
+"blk": "gameData/Weapons/bombGuns/us_b83.blk",
+"trigger": "bombs",
+"mass": 1118.0,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "usa",
+"nuke": true
+},
+{
+"id": "us_mk6",
+"name": "☢Mark 6 (30 kt)",
+"blk": "gameData/Weapons/bombGuns/us_mk6.blk",
+"trigger": "bombs",
+"mass": 996.3,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "usa",
+"nuke": true,
+"as30kt": true
+},
+{
+"id": "us_mk7",
+"name": "☢Mark 7 (30 kt)",
+"blk": "gameData/Weapons/bombGuns/us_mk7.blk",
+"trigger": "bombs",
+"mass": 996.3,
+"icon": "bombs_heavy_middle_nuke",
+"nation": "usa",
+"nuke": true,
+"as30kt": true
+},
+{
+"id": "130mm_9m120_rocket_launcher",
+"name": "9M120",
+"blk": "gameData/Weapons/rocketGuns/130mm_9m120_rocket_launcher.blk",
+"trigger": "rockets",
+"mass": 42.0,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "178mm_agm114f_rocket_launcher",
+"name": "178mm agm114f rocket launcher",
+"blk": "gameData/Weapons/rocketGuns/178mm_agm114f_rocket_launcher.blk",
+"trigger": "rockets",
+"mass": 48.3,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "ar_pescador",
+"name": "Pescador",
+"blk": "gameData/Weapons/rocketGuns/ar_pescador.blk",
+"trigger": "rockets",
+"mass": 140.0,
+"icon": "missile_air_to_uni",
+"nation": "",
+"nuke": false
+},
+{
+"id": "br_maa_1",
+"name": "MAA-1",
+"blk": "gameData/Weapons/rocketGuns/br_maa_1.blk",
+"trigger": "aam",
+"mass": 90.0,
+"icon": "missile_type_b_air_to_air",
+"nation": "",
+"nuke": false
+},
+{
+"id": "cn_ba_7",
+"name": "cn ba 7",
+"blk": "gameData/Weapons/rocketGuns/cn_ba_7.blk",
+"trigger": "atgm",
+"mass": 46.0,
+"icon": "atgm_type_helfire_x4",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_cm_502kg_he",
+"name": "CM-502KG (MITL)",
+"blk": "gameData/Weapons/rocketGuns/cn_cm_502kg_he.blk",
+"trigger": "atgm",
+"mass": 40.0,
+"icon": "atgm_type_pars3_x4",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_fire_snake_70a",
+"name": "FS 70A",
+"blk": "gameData/Weapons/rocketGuns/cn_fire_snake_70a.blk",
+"trigger": "atgm",
+"mass": 14.2,
+"icon": "nar_ap_large",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_hj_8l",
+"name": "HJ-8L",
+"blk": "gameData/Weapons/rocketGuns/cn_hj_8l.blk",
+"trigger": "atgm",
+"mass": 13.0,
+"icon": "atgm_type1x1",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_hj_9",
+"name": "HJ-9",
+"blk": "gameData/Weapons/rocketGuns/cn_hj_9.blk",
+"trigger": "atgm",
+"mass": 29.0,
+"icon": "atgm_type1_x4_late",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_pf10",
+"name": "cn pf10",
+"blk": "gameData/Weapons/rocketGuns/cn_pf10.blk",
+"trigger": "aam",
+"mass": 230.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_pl11",
+"name": "PL-11",
+"blk": "gameData/Weapons/rocketGuns/cn_pl11.blk",
+"trigger": "aam",
+"mass": 230.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_pl15",
+"name": "PL-15",
+"blk": "gameData/Weapons/rocketGuns/cn_pl15.blk",
+"trigger": "aam",
+"mass": 210.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_pl15_default",
+"name": "PL-15",
+"blk": "gameData/Weapons/rocketGuns/cn_pl15_default.blk",
+"trigger": "aam",
+"mass": 210.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_type130_he",
+"name": "Type 130-1A",
+"blk": "gameData/Weapons/rocketGuns/cn_type130_he.blk",
+"trigger": "rockets",
+"mass": 40.5,
+"icon": "nar_ap_large",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "cn_type90_he",
+"name": "Type 90-1 HE",
+"blk": "gameData/Weapons/rocketGuns/cn_type90_he.blk",
+"trigger": "rockets",
+"mass": 14.6,
+"icon": "nar_ap_large",
+"nation": "china",
+"nuke": false
+},
+{
+"id": "de_r4m",
+"name": "de r4m",
+"blk": "gameData/Weapons/rocketGuns/de_r4m.blk",
+"trigger": "rockets",
+"mass": 42.4,
+"icon": "rockets_he_large",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_r4m_orkan_rocket",
+"name": "R4M",
+"blk": "gameData/Weapons/rocketGuns/de_r4m_orkan_rocket.blk",
+"trigger": "rockets",
+"mass": 3.9,
+"icon": "rockets_he_small_group",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "dragonfly_99_rocket",
+"name": "IR-20",
+"blk": "gameData/Weapons/rocketGuns/dragonfly_99_rocket.blk",
+"trigger": "rockets",
+"mass": 10.0,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "dragonfly_atgm",
+"name": "Fire Stone",
+"blk": "gameData/Weapons/rocketGuns/dragonfly_atgm.blk",
+"trigger": "atgm",
+"mass": 22.0,
+"icon": "atgm_type_pars3_x4",
+"nation": "",
+"nuke": false
+},
+{
+"id": "fr_164mm_ss11",
+"name": "fr 164mm ss11",
+"blk": "gameData/Weapons/rocketGuns/fr_164mm_ss11.blk",
+"trigger": "atgm",
+"mass": 30.0,
+"icon": "missile_air_to_uni",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_as30_switzerland",
+"name": "Flz Lwf LB 66",
+"blk": "gameData/Weapons/rocketGuns/fr_as30_switzerland.blk",
+"trigger": "rockets",
+"mass": 520.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_matra_super_530f_default",
+"name": "Matra Super 530F",
+"blk": "gameData/Weapons/rocketGuns/fr_matra_super_530f_default.blk",
+"trigger": "aam",
+"mass": 245.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_matra_super_530f_mirage_2000_default",
+"name": "Matra Super 530F",
+"blk": "gameData/Weapons/rocketGuns/fr_matra_super_530f_mirage_2000_default.blk",
+"trigger": "aam",
+"mass": 245.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_matra_t_10_131a",
+"name": "fr matra t 10 131a",
+"blk": "gameData/Weapons/rocketGuns/fr_matra_t_10_131a.blk",
+"trigger": "rockets",
+"mass": 28.5,
+"icon": "rockets_ap_small_group",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_matra_t_10_131b",
+"name": "fr matra t 10 131b",
+"blk": "gameData/Weapons/rocketGuns/fr_matra_t_10_131b.blk",
+"trigger": "rockets",
+"mass": 28.5,
+"icon": "rockets_ap_small_group",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_mm_38_exocet",
+"name": "fr mm 38 exocet",
+"blk": "gameData/Weapons/rocketGuns/fr_mm_38_exocet.blk",
+"trigger": "atgm",
+"mass": 735.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_sneb_type26",
+"name": "Type 26 SNEB",
+"blk": "gameData/Weapons/rocketGuns/fr_sneb_type26.blk",
+"trigger": "rockets",
+"mass": 6.3,
+"icon": "nar_he_large",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_sneb_type26_tda",
+"name": "SNEB type 26",
+"blk": "gameData/Weapons/rocketGuns/fr_sneb_type26_tda.blk",
+"trigger": "rockets",
+"mass": 6.3,
+"icon": "nar_he_large",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_tba_dem",
+"name": "fr tba dem",
+"blk": "gameData/Weapons/rocketGuns/fr_tba_dem.blk",
+"trigger": "rockets",
+"mass": 42.5,
+"icon": "nar_ap_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_tba_eeg",
+"name": "fr tba eeg",
+"blk": "gameData/Weapons/rocketGuns/fr_tba_eeg.blk",
+"trigger": "rockets",
+"mass": 5.0,
+"icon": "nar_ap_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_tba_esp",
+"name": "fr tba esp",
+"blk": "gameData/Weapons/rocketGuns/fr_tba_esp.blk",
+"trigger": "rockets",
+"mass": 5.0,
+"icon": "nar_ap_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_tba_multidart_abl",
+"name": "fr tba multidart abl",
+"blk": "gameData/Weapons/rocketGuns/fr_tba_multidart_abl.blk",
+"trigger": "rockets",
+"mass": 5.0,
+"icon": "nar_ap_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_tba_multidart_amv",
+"name": "fr tba multidart amv",
+"blk": "gameData/Weapons/rocketGuns/fr_tba_multidart_amv.blk",
+"trigger": "rockets",
+"mass": 5.0,
+"icon": "nar_ap_middle",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "ijnaf_60kg",
+"name": "No.27",
+"blk": "gameData/Weapons/rocketGuns/ijnaf_60kg.blk",
+"trigger": "rockets",
+"mass": 60.0,
+"icon": "rockets_he_middle",
+"nation": "",
+"nuke": false
+},
+{
+"id": "il_pyton_4",
+"name": "Python 4",
+"blk": "gameData/Weapons/rocketGuns/il_pyton_4.blk",
+"trigger": "aam",
+"mass": 105.0,
+"icon": "missile_type_b_air_to_air",
+"nation": "israel",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_air_ballon",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_air_ballon.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_engine",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_engine.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_fuel_leak",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_fuel_leak.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_guidance",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_guidance.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_pipe",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_pipe.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_servo_controll",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_servo_controll.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_ki_148_i_go_1b_event_broken_warhead",
+"name": "Ki-148 I-Go 1B",
+"blk": "gameData/Weapons/rocketGuns/jp_ki_148_i_go_1b_event_broken_warhead.blk",
+"trigger": "rockets",
+"mass": 680.0,
+"icon": "guided_missile_air_to_surface",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_rocket_type3_number6_66kg",
+"name": "Type 3 No.6 Mod.27 Mk.1",
+"blk": "gameData/Weapons/rocketGuns/jp_navy_rocket_type3_number6_66kg.blk",
+"trigger": "rockets",
+"mass": 65.8,
+"icon": "rockets_he_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_rocket_type5_number1_13kg",
+"name": "Type 5 No.1 Mod.9",
+"blk": "gameData/Weapons/rocketGuns/jp_navy_rocket_type5_number1_13kg.blk",
+"trigger": "rockets",
+"mass": 13.0,
+"icon": "rockets_he_middle",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_navy_rocket_type5_number6_84kg",
+"name": "Type 5 No.6 Mod.9",
+"blk": "gameData/Weapons/rocketGuns/jp_navy_rocket_type5_number6_84kg.blk",
+"trigger": "rockets",
+"mass": 84.0,
+"icon": "rockets_he_large",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "mgm_140_atacms",
+"name": "mgm 140 atacms",
+"blk": "gameData/Weapons/rocketGuns/mgm_140_atacms.blk",
+"trigger": "rockets",
+"mass": 42.4,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "pony_rocket",
+"name": "Cracker-4 rocket",
+"blk": "gameData/Weapons/rocketGuns/pony_rocket.blk",
+"trigger": "rockets",
+"mass": 64.0,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "rocket_90ssm_1b_launcher",
+"name": "rocket 90ssm 1b launcher",
+"blk": "gameData/Weapons/rocketGuns/rocket_90ssm_1b_launcher.blk",
+"trigger": "rockets",
+"mass": 661.0,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "s75m_missile_v760",
+"name": "s75m missile v760",
+"blk": "gameData/Weapons/rocketGuns/s75m_missile_v760.blk",
+"trigger": "rockets",
+"mass": 42.4,
+"icon": "rockets_he_large",
+"nation": "",
+"nuke": false
+},
+{
+"id": "su_3m11",
+"name": "su 3m11",
+"blk": "gameData/Weapons/rocketGuns/su_3m11.blk",
+"trigger": "atgm",
+"mass": 31.5,
+"icon": "rockets_small",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_9m17p",
+"name": "9M17P Falanga",
+"blk": "gameData/Weapons/rocketGuns/su_9m17p.blk",
+"trigger": "atgm",
+"mass": 31.5,
+"icon": "rockets_small",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_9m342",
+"name": "su 9m342",
+"blk": "gameData/Weapons/rocketGuns/su_9m342.blk",
+"trigger": "aam",
+"mass": 11.7,
+"icon": "missile_air_to_air_group",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_c1of_rocket",
+"name": "S-1of",
+"blk": "gameData/Weapons/rocketGuns/su_c1of_rocket.blk",
+"trigger": "rockets",
+"mass": 102.4,
+"icon": "rockets_he_large_group",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_grom_1",
+"name": "Grom-1",
+"blk": "gameData/Weapons/rocketGuns/su_grom_1.blk",
+"trigger": "atgm",
+"mass": 594.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_25mp",
+"name": "Kh-25MP",
+"blk": "gameData/Weapons/rocketGuns/su_kh_25mp.blk",
+"trigger": "atgm",
+"mass": 319.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_25mp_cw",
+"name": "Kh-25MP",
+"blk": "gameData/Weapons/rocketGuns/su_kh_25mp_cw.blk",
+"trigger": "atgm",
+"mass": 319.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_25mr",
+"name": "Kh-25MR",
+"blk": "gameData/Weapons/rocketGuns/su_kh_25mr.blk",
+"trigger": "rockets",
+"mass": 297.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_27ps_cw",
+"name": "Kh-27PS",
+"blk": "gameData/Weapons/rocketGuns/su_kh_27ps_cw.blk",
+"trigger": "atgm",
+"mass": 311.0,
+"icon": "missile_air_to_uni_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_31pk_l_111",
+"name": "su kh 31pk l 111",
+"blk": "gameData/Weapons/rocketGuns/su_kh_31pk_l_111.blk",
+"trigger": "atgm",
+"mass": 605.0,
+"icon": "missile_air_to_uni_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_31pk_l_112",
+"name": "su kh 31pk l 112",
+"blk": "gameData/Weapons/rocketGuns/su_kh_31pk_l_112.blk",
+"trigger": "atgm",
+"mass": 605.0,
+"icon": "missile_air_to_uni_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_31pk_l_113",
+"name": "su kh 31pk l 113",
+"blk": "gameData/Weapons/rocketGuns/su_kh_31pk_l_113.blk",
+"trigger": "atgm",
+"mass": 605.0,
+"icon": "missile_air_to_uni_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_kh_58u_a_band_cw",
+"name": "Kh-58U A",
+"blk": "gameData/Weapons/rocketGuns/su_kh_58u_a_band_cw.blk",
+"trigger": "atgm",
+"mass": 640.0,
+"icon": "missile_air_to_uni_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_pl2_default",
+"name": "PL-2",
+"blk": "gameData/Weapons/rocketGuns/su_pl2_default.blk",
+"trigger": "aam",
+"mass": 75.3,
+"icon": "missile_air_to_air",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_pl9",
+"name": "su pl9",
+"blk": "gameData/Weapons/rocketGuns/su_pl9.blk",
+"trigger": "aam",
+"mass": 115.0,
+"icon": "missile_type_b_air_to_air",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_r_13m",
+"name": "R-13M",
+"blk": "gameData/Weapons/rocketGuns/su_r_13m.blk",
+"trigger": "aam",
+"mass": 87.7,
+"icon": "missile_air_to_air",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_r_40td_default",
+"name": "R-40TD",
+"blk": "gameData/Weapons/rocketGuns/su_r_40td_default.blk",
+"trigger": "aam",
+"mass": 465.0,
+"icon": "missile_air_to_air_ir_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_ros_82op_event",
+"name": "ROS-82-OP",
+"blk": "gameData/Weapons/rocketGuns/su_ros_82op_event.blk",
+"trigger": "rockets",
+"mass": 6.8,
+"icon": "rockets_he_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_13_rocket",
+"name": "su s 13 rocket",
+"blk": "gameData/Weapons/rocketGuns/su_s_13_rocket.blk",
+"trigger": "rockets",
+"mass": 57.0,
+"icon": "nar_he_special",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_13df_rocket",
+"name": "S-13DF",
+"blk": "gameData/Weapons/rocketGuns/su_s_13df_rocket.blk",
+"trigger": "rockets",
+"mass": 68.0,
+"icon": "nar_he_special",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_21_rocket",
+"name": "S-21",
+"blk": "gameData/Weapons/rocketGuns/su_s_21_rocket.blk",
+"trigger": "rockets",
+"mass": 117.8,
+"icon": "rockets_he_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_5k_rocket",
+"name": "S-5K",
+"blk": "gameData/Weapons/rocketGuns/su_s_5k_rocket.blk",
+"trigger": "rockets",
+"mass": 3.6,
+"icon": "nar_ap_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_5k_rocket_ub16",
+"name": "S-5K",
+"blk": "gameData/Weapons/rocketGuns/su_s_5k_rocket_ub16.blk",
+"trigger": "rockets",
+"mass": 3.6,
+"icon": "nar_ap_middle",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_5kpb_rocket",
+"name": "su s 5kpb rocket",
+"blk": "gameData/Weapons/rocketGuns/su_s_5kpb_rocket.blk",
+"trigger": "rockets",
+"mass": 5.1,
+"icon": "nar_ap_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_5m_rocket",
+"name": "S-5M",
+"blk": "gameData/Weapons/rocketGuns/su_s_5m_rocket.blk",
+"trigger": "rockets",
+"mass": 3.9,
+"icon": "nar_he_small",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_8_rocket",
+"name": "su s 8 rocket",
+"blk": "gameData/Weapons/rocketGuns/su_s_8_rocket.blk",
+"trigger": "rockets",
+"mass": 11.6,
+"icon": "nar_ap_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_8kom_rocket",
+"name": "80 mm S-8KOM rocket",
+"blk": "gameData/Weapons/rocketGuns/su_s_8kom_rocket.blk",
+"trigger": "rockets",
+"mass": 11.3,
+"icon": "nar_ap_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "su_s_8m_rocket",
+"name": "S-8M",
+"blk": "gameData/Weapons/rocketGuns/su_s_8m_rocket.blk",
+"trigger": "rockets",
+"mass": 11.3,
+"icon": "nar_ap_large",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "swd_150mm_srak_m46",
+"name": "swd 150mm srak m46",
+"blk": "gameData/Weapons/rocketGuns/swd_150mm_srak_m46.blk",
+"trigger": "rockets",
+"mass": 43.1,
+"icon": "rockets_he_small_group",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_rb52",
+"name": "RB 52 A",
+"blk": "gameData/Weapons/rocketGuns/swd_rb52.blk",
+"trigger": "atgm",
+"mass": 30.0,
+"icon": "missile_air_to_uni",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_rb53",
+"name": "RB 53",
+"blk": "gameData/Weapons/rocketGuns/swd_rb53.blk",
+"trigger": "atgm",
+"mass": 7.6,
+"icon": "missile_air_to_uni",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_rb55b",
+"name": "RB 55B",
+"blk": "gameData/Weapons/rocketGuns/swd_rb55b.blk",
+"trigger": "atgm",
+"mass": 19.1,
+"icon": "atgm_type1_x4",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_rb55c",
+"name": "RB 55C",
+"blk": "gameData/Weapons/rocketGuns/swd_rb55c.blk",
+"trigger": "atgm",
+"mass": 21.4,
+"icon": "atgm_type1_x4_late",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "sws_80_mm_sura_fl_pi3",
+"name": "SURA-FL PI-3",
+"blk": "gameData/Weapons/rocketGuns/sws_80_mm_sura_fl_pi3.blk",
+"trigger": "rockets",
+"mass": 11.0,
+"icon": "rockets_he_small_group",
+"nation": "",
+"nuke": false
+},
+{
+"id": "tr_umtas_missile",
+"name": "tr umtas missile",
+"blk": "gameData/Weapons/rocketGuns/tr_umtas_missile.blk",
+"trigger": "atgm",
+"mass": 37.5,
+"icon": "atgm_type_helfire_x4",
+"nation": "",
+"nuke": false
+},
+{
+"id": "uk_25lb_ap_mk1",
+"name": "AP Mk I",
+"blk": "gameData/Weapons/rocketGuns/uk_25lb_ap_mk1.blk",
+"trigger": "rockets",
+"mass": 27.3,
+"icon": "rockets_ap_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_25lb_ap_mk1_2",
+"name": "AP Mk I",
+"blk": "gameData/Weapons/rocketGuns/uk_25lb_ap_mk1_2.blk",
+"trigger": "rockets",
+"mass": 27.3,
+"icon": "rockets_ap_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_fireflash",
+"name": "Fireflash",
+"blk": "gameData/Weapons/rocketGuns/uk_fireflash.blk",
+"trigger": "aam",
+"mass": 150.0,
+"icon": "missile_air_to_air",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_firestreak_default",
+"name": "Firestreak",
+"blk": "gameData/Weapons/rocketGuns/uk_firestreak_default.blk",
+"trigger": "aam",
+"mass": 136.0,
+"icon": "missile_air_to_air",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_firestreak_javelin",
+"name": "Firestreak",
+"blk": "gameData/Weapons/rocketGuns/uk_firestreak_javelin.blk",
+"trigger": "aam",
+"mass": 136.0,
+"icon": "missile_air_to_air",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_rp3_2_late",
+"name": "RP-3",
+"blk": "gameData/Weapons/rocketGuns/uk_rp3_2_late.blk",
+"trigger": "rockets",
+"mass": 43.1,
+"icon": "rockets_he_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_rp3_3_late",
+"name": "uk rp3 3 late",
+"blk": "gameData/Weapons/rocketGuns/uk_rp3_3_late.blk",
+"trigger": "rockets",
+"mass": 43.1,
+"icon": "rockets_he_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_rp3_4a_late",
+"name": "RP-3",
+"blk": "gameData/Weapons/rocketGuns/uk_rp3_4a_late.blk",
+"trigger": "rockets",
+"mass": 43.1,
+"icon": "rockets_he_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_rp3_4b_late",
+"name": "RP-3",
+"blk": "gameData/Weapons/rocketGuns/uk_rp3_4b_late.blk",
+"trigger": "rockets",
+"mass": 43.1,
+"icon": "rockets_he_small_group",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_skyflash_aim_7",
+"name": "Skyflash",
+"blk": "gameData/Weapons/rocketGuns/uk_skyflash_aim_7.blk",
+"trigger": "aam",
+"mass": 195.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_skyflash_aim_7_dogfight_default",
+"name": "Skyflash (DF)",
+"blk": "gameData/Weapons/rocketGuns/uk_skyflash_aim_7_dogfight_default.blk",
+"trigger": "aam",
+"mass": 195.0,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "us_127mm_tow",
+"name": "BGM-71C",
+"blk": "gameData/Weapons/rocketGuns/us_127mm_tow.blk",
+"trigger": "atgm",
+"mass": 19.1,
+"icon": "atgm_type1_x4",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_127mm_tow2",
+"name": "BGM-71D TOW-2",
+"blk": "gameData/Weapons/rocketGuns/us_127mm_tow2.blk",
+"trigger": "atgm",
+"mass": 21.4,
+"icon": "atgm_type1_x4_late",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2_75_in_ffar_mighty_mouse_fn_m3p",
+"name": "FFAR",
+"blk": "gameData/Weapons/rocketGuns/us_2_75_in_ffar_mighty_mouse_fn_m3p.blk",
+"trigger": "rockets",
+"mass": 9.0,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2_75_in_ffar_mighty_mouse_m429",
+"name": "FFAR M429",
+"blk": "gameData/Weapons/rocketGuns/us_2_75_in_ffar_mighty_mouse_m429.blk",
+"trigger": "rockets",
+"mass": 8.9,
+"icon": "nar_he_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2_75_in_ffar_mighty_mouse_m439",
+"name": "FFAR M439",
+"blk": "gameData/Weapons/rocketGuns/us_2_75_in_ffar_mighty_mouse_m439.blk",
+"trigger": "rockets",
+"mass": 8.1,
+"icon": "nar_he_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2_75_in_lsffar_mighty_mouse",
+"name": "us 2 75 in lsffar mighty mouse",
+"blk": "gameData/Weapons/rocketGuns/us_2_75_in_lsffar_mighty_mouse.blk",
+"trigger": "rockets",
+"mass": 9.0,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_2_75_in_wafar_hydra",
+"name": "Hydra-70",
+"blk": "gameData/Weapons/rocketGuns/us_2_75_in_wafar_hydra.blk",
+"trigger": "rockets",
+"mass": 10.2,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_5_in_hvar_d",
+"name": "HVAR",
+"blk": "gameData/Weapons/rocketGuns/us_5_in_hvar_d.blk",
+"trigger": "rockets",
+"mass": 62.8,
+"icon": "rockets_he_small",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_12b_bullpup_heli",
+"name": "AGM-12B",
+"blk": "gameData/Weapons/rocketGuns/us_agm_12b_bullpup_heli.blk",
+"trigger": "atgm",
+"mass": 259.0,
+"icon": "missile_air_to_uni",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_1",
+"name": "AGM-45A-1",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_1.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_10",
+"name": "AGM-45A-10",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_10.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_2",
+"name": "AGM-45A-2",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_2.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_3b",
+"name": "AGM-45A-3B",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_3b.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_4",
+"name": "AGM-45A-4",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_4.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_6",
+"name": "AGM-45A-6",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_6.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_7",
+"name": "AGM-45A-7",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_7.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45a_9",
+"name": "AGM-45A-9",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45a_9.blk",
+"trigger": "atgm",
+"mass": 181.4,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45b_1",
+"name": "AGM-45B-1",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45b_1.blk",
+"trigger": "atgm",
+"mass": 192.3,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45b_2",
+"name": "AGM-45B-2",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45b_2.blk",
+"trigger": "atgm",
+"mass": 192.3,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_45b_7",
+"name": "AGM-45B-7",
+"blk": "gameData/Weapons/rocketGuns/us_agm_45b_7.blk",
+"trigger": "atgm",
+"mass": 192.3,
+"icon": "missile_air_to_uni_middle",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_65k",
+"name": "us agm 65k",
+"blk": "gameData/Weapons/rocketGuns/us_agm_65k.blk",
+"trigger": "atgm",
+"mass": 296.6,
+"icon": "missile_air_to_uni",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_agm_84k_slam_er",
+"name": "us agm 84k slam er",
+"blk": "gameData/Weapons/rocketGuns/us_agm_84k_slam_er.blk",
+"trigger": "atgm",
+"mass": 668.1,
+"icon": "missile_air_to_uni_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim4d_falcon",
+"name": "us aim4d falcon",
+"blk": "gameData/Weapons/rocketGuns/us_aim4d_falcon.blk",
+"trigger": "aam",
+"mass": 59.9,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim4f_falcon_default",
+"name": "AIM-4F",
+"blk": "gameData/Weapons/rocketGuns/us_aim4f_falcon_default.blk",
+"trigger": "aam",
+"mass": 68.9,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim7f_sparrow_default",
+"name": "AIM-7F",
+"blk": "gameData/Weapons/rocketGuns/us_aim7f_sparrow_default.blk",
+"trigger": "aam",
+"mass": 231.3,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9b_sidewinder_cwp",
+"name": "AIM-9B",
+"blk": "gameData/Weapons/rocketGuns/us_aim9b_sidewinder_cwp.blk",
+"trigger": "aam",
+"mass": 74.4,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9b_sidewinder_default_group",
+"name": "AIM-9B",
+"blk": "gameData/Weapons/rocketGuns/us_aim9b_sidewinder_default_group.blk",
+"trigger": "aam",
+"mass": 74.4,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9c_sidewinder_default_group",
+"name": "AIM-9C",
+"blk": "gameData/Weapons/rocketGuns/us_aim9c_sidewinder_default_group.blk",
+"trigger": "aam",
+"mass": 95.3,
+"icon": "missile_air_to_air_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9d_sidewinder_cwp",
+"name": "AIM-9D",
+"blk": "gameData/Weapons/rocketGuns/us_aim9d_sidewinder_cwp.blk",
+"trigger": "aam",
+"mass": 88.5,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9d_sidewinder_default_group",
+"name": "AIM-9D",
+"blk": "gameData/Weapons/rocketGuns/us_aim9d_sidewinder_default_group.blk",
+"trigger": "aam",
+"mass": 88.5,
+"icon": "missile_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9g_sidewinder_default",
+"name": "AIM-9G",
+"blk": "gameData/Weapons/rocketGuns/us_aim9g_sidewinder_default.blk",
+"trigger": "aam",
+"mass": 88.5,
+"icon": "missile_type_b_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim9l_i_1_sidewinder_default",
+"name": "AIM-9L/I-1",
+"blk": "gameData/Weapons/rocketGuns/us_aim9l_i_1_sidewinder_default.blk",
+"trigger": "aam",
+"mass": 84.5,
+"icon": "missile_type_b_air_to_air",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim_120c_7",
+"name": "AIM-120C-7",
+"blk": "gameData/Weapons/rocketGuns/us_aim_120c_7.blk",
+"trigger": "aam",
+"mass": 161.5,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim_120c_7_default",
+"name": "AIM-120C-7",
+"blk": "gameData/Weapons/rocketGuns/us_aim_120c_7_default.blk",
+"trigger": "aam",
+"mass": 161.5,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_aim_54b",
+"name": "us aim 54b",
+"blk": "gameData/Weapons/rocketGuns/us_aim_54b.blk",
+"trigger": "aam",
+"mass": 446.6,
+"icon": "missile_type_b_air_to_air_midrange",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_crv7_ra79",
+"name": "us crv7 ra79",
+"blk": "gameData/Weapons/rocketGuns/us_crv7_ra79.blk",
+"trigger": "rockets",
+"mass": 10.1,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_crv7_wdu_5001",
+"name": "us crv7 wdu 5001",
+"blk": "gameData/Weapons/rocketGuns/us_crv7_wdu_5001.blk",
+"trigger": "rockets",
+"mass": 10.1,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_fim-92b",
+"name": "us fim-92b",
+"blk": "gameData/Weapons/rocketGuns/us_fim-92b.blk",
+"trigger": "aam",
+"mass": 10.1,
+"icon": "missile_air_to_air_group",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hellfire_agm_114_a",
+"name": "us hellfire agm 114 a",
+"blk": "gameData/Weapons/rocketGuns/us_hellfire_agm_114_a.blk",
+"trigger": "atgm",
+"mass": 45.1,
+"icon": "atgm_type_helfire_x4",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hellfire_agm_114_c",
+"name": "AGM-114C",
+"blk": "gameData/Weapons/rocketGuns/us_hellfire_agm_114_c.blk",
+"trigger": "atgm",
+"mass": 45.1,
+"icon": "atgm_type_helfire_x4",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hellfire_agm_114_f",
+"name": "us hellfire agm 114 f",
+"blk": "gameData/Weapons/rocketGuns/us_hellfire_agm_114_f.blk",
+"trigger": "atgm",
+"mass": 45.1,
+"icon": "atgm_type_helfire_x4",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hellfire_agm_114_k_ucav_default",
+"name": "AGM-114K",
+"blk": "gameData/Weapons/rocketGuns/us_hellfire_agm_114_k_ucav_default.blk",
+"trigger": "atgm",
+"mass": 45.1,
+"icon": "rockets_small",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hydra_70_m229",
+"name": "us hydra 70 m229",
+"blk": "gameData/Weapons/rocketGuns/us_hydra_70_m229.blk",
+"trigger": "rockets",
+"mass": 14.4,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_hydra_70_m259",
+"name": "us hydra 70 m259",
+"blk": "gameData/Weapons/rocketGuns/us_hydra_70_m259.blk",
+"trigger": "rockets",
+"mass": 10.1,
+"icon": "nar_ap_large",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_mk40_mod0",
+"name": "us zuni mk40 mod0",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_mk40_mod0.blk",
+"trigger": "rockets",
+"mass": 48.5,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_mk40_mod1",
+"name": "us zuni mk40 mod1",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_mk40_mod1.blk",
+"trigger": "rockets",
+"mass": 48.5,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_mk41_mod0",
+"name": "us zuni mk41 mod0",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_mk41_mod0.blk",
+"trigger": "rockets",
+"mass": 48.5,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_mk41_mod1",
+"name": "us zuni mk41 mod1",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_mk41_mod1.blk",
+"trigger": "rockets",
+"mass": 48.5,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_wafar_mk24",
+"name": "us zuni wafar mk24",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_wafar_mk24.blk",
+"trigger": "rockets",
+"mass": 58.0,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_wafar_mk34",
+"name": "Zuni Mk34 (Smoke)",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_wafar_mk34.blk",
+"trigger": "rockets",
+"mass": 60.6,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_zuni_wafar_mk63",
+"name": "us zuni wafar mk63",
+"blk": "gameData/Weapons/rocketGuns/us_zuni_wafar_mk63.blk",
+"trigger": "rockets",
+"mass": 63.2,
+"icon": "nar_ap_special",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "de_450_torpedo_1a1",
+"name": "LT 1A/1",
+"blk": "gameData/Weapons/torpedoes/de_450_torpedo_1a1.blk",
+"trigger": "torpedoes",
+"mass": 812.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_450_torpedo_f5b",
+"name": "F5b",
+"blk": "gameData/Weapons/torpedoes/de_450_torpedo_f5b.blk",
+"trigger": "torpedoes",
+"mass": 752.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_450mm_c06d_torpedo",
+"name": "450 mm C/06D",
+"blk": "gameData/Weapons/torpedoes/de_450mm_c06d_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 810.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_450mm_c45_91_torpedo",
+"name": "450 mm C/45.91",
+"blk": "gameData/Weapons/torpedoes/de_450mm_c45_91_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 550.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_500mm_g6c_torpedo",
+"name": "500 mm G6c",
+"blk": "gameData/Weapons/torpedoes/de_500mm_g6c_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1008.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_500mm_g7_torpedo",
+"name": "G7",
+"blk": "gameData/Weapons/torpedoes/de_500mm_g7_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1365.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533_53_65_torpedo",
+"name": "53-65",
+"blk": "gameData/Weapons/torpedoes/de_533_53_65_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2070.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533_g7e_t3d_torpedo",
+"name": "G7e T3d",
+"blk": "gameData/Weapons/torpedoes/de_533_g7e_t3d_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1778.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533_g7e_t5a_torpedo",
+"name": "G7e T5a",
+"blk": "gameData/Weapons/torpedoes/de_533_g7e_t5a_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1778.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533mm_dm2a1_seal_torpedo",
+"name": "DM2A1",
+"blk": "gameData/Weapons/torpedoes/de_533mm_dm2a1_seal_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1370.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533mm_g7a_torpedo",
+"name": "G7a T1",
+"blk": "gameData/Weapons/torpedoes/de_533mm_g7a_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1528.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533mm_g7e_torpedo",
+"name": "G7e",
+"blk": "gameData/Weapons/torpedoes/de_533mm_g7e_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1603.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_533mm_mk35_torpedo",
+"name": "Mk 35",
+"blk": "gameData/Weapons/torpedoes/de_533mm_mk35_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 235.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "de_600_mm_h8_torpedo",
+"name": "H/8",
+"blk": "gameData/Weapons/torpedoes/de_600_mm_h8_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2160.0,
+"icon": "air_torpedo",
+"nation": "germany",
+"nuke": false
+},
+{
+"id": "fr_400mm_mle1926v_torpedo",
+"name": "26V",
+"blk": "gameData/Weapons/torpedoes/fr_400mm_mle1926v_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 674.0,
+"icon": "air_torpedo",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_450mm_1909_torpedo",
+"name": "09R",
+"blk": "gameData/Weapons/torpedoes/fr_450mm_1909_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 716.0,
+"icon": "air_torpedo",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_550mm_l3_torpedo",
+"name": "L3",
+"blk": "gameData/Weapons/torpedoes/fr_550mm_l3_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 910.0,
+"icon": "air_torpedo",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_550mm_mod1919v_torpedo",
+"name": "19V",
+"blk": "gameData/Weapons/torpedoes/fr_550mm_mod1919v_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1385.0,
+"icon": "air_torpedo",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "fr_550mm_mod1923dt_torpedo",
+"name": "23DT",
+"blk": "gameData/Weapons/torpedoes/fr_550mm_mod1923dt_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2100.0,
+"icon": "air_torpedo",
+"nation": "france",
+"nuke": false
+},
+{
+"id": "it_324mm_a224_torpedo",
+"name": "A224",
+"blk": "gameData/Weapons/torpedoes/it_324mm_a224_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 215.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_450mm_si170_torpedo",
+"name": "S.I.170",
+"blk": "gameData/Weapons/torpedoes/it_450mm_si170_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 860.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_450mm_si200_torpedo",
+"name": "W.200",
+"blk": "gameData/Weapons/torpedoes/it_450mm_si200_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 930.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_a184_torpedo",
+"name": "A184",
+"blk": "gameData/Weapons/torpedoes/it_533mm_a184_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1265.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si250_tipo_a_torpedo",
+"name": "S.I.250",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si250_tipo_a_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1781.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si270_tipo_i_torpedo",
+"name": "S.I.270",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si270_tipo_i_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1700.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si270_tipo_l_torpedo",
+"name": "S.I.270",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si270_tipo_l_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1700.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si270_tipo_m_torpedo",
+"name": "S.I.270",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si270_tipo_m_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1715.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si270_torpedo",
+"name": "S.I.270",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si270_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1715.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_533mm_si_tipo_m_torpedo",
+"name": "it 533mm si tipo m torpedo",
+"blk": "gameData/Weapons/torpedoes/it_533mm_si_tipo_m_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1715.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_f200_450_torpedo",
+"name": "W 170/450",
+"blk": "gameData/Weapons/torpedoes/it_f200_450_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 905.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "it_whitehead_a110_450_torpedo",
+"name": "450 mm A 110/450",
+"blk": "gameData/Weapons/torpedoes/it_whitehead_a110_450_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 936.0,
+"icon": "air_torpedo",
+"nation": "italy",
+"nuke": false
+},
+{
+"id": "jp_324mm_mark_46_torpedo",
+"name": "Mark 46",
+"blk": "gameData/Weapons/torpedoes/jp_324mm_mark_46_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 235.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_450mm_type2_torpedo",
+"name": "Type 2",
+"blk": "gameData/Weapons/torpedoes/jp_450mm_type2_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1000.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_450mm_type38_no2b_torpedo",
+"name": "18 inch Type 38 No.2 B",
+"blk": "gameData/Weapons/torpedoes/jp_450mm_type38_no2b_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 663.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_450mm_type43_torpedo",
+"name": "450 mm Type 43",
+"blk": "gameData/Weapons/torpedoes/jp_450mm_type43_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 663.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_450mm_type44_torpedo",
+"name": "Type 44",
+"blk": "gameData/Weapons/torpedoes/jp_450mm_type44_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 750.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type43_torpedo",
+"name": "21 inch Type 43",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type43_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1187.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type54_mod3_torpedo",
+"name": "21 inch Type 54",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type54_mod3_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1600.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type6_torpedo",
+"name": "Type 6",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type6_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1432.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type72_mod1_torpedo",
+"name": "Type 72",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type72_mod1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1760.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type89_1929_mod1_torpedo",
+"name": "533 mm Type 89",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type89_1929_mod1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1660.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_533mm_type89_torpedo",
+"name": "533 mm Type 89",
+"blk": "gameData/Weapons/torpedoes/jp_533mm_type89_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1760.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_610mm_type8_no2_torpedo",
+"name": "Type 8 No.2",
+"blk": "gameData/Weapons/torpedoes/jp_610mm_type8_no2_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2362.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_610mm_type90_torpedo",
+"name": "Type 90",
+"blk": "gameData/Weapons/torpedoes/jp_610mm_type90_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2540.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_610mm_type93_model_1_mod2_torpedo",
+"name": "Type 93",
+"blk": "gameData/Weapons/torpedoes/jp_610mm_type93_model_1_mod2_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2700.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_610mm_type93_model_3_torpedo",
+"name": "Type 93",
+"blk": "gameData/Weapons/torpedoes/jp_610mm_type93_model_3_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2800.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type91mod2_torpedo",
+"name": "Type 91 Mod.2",
+"blk": "gameData/Weapons/torpedoes/jp_type91mod2_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 835.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "jp_type91mod3_torpedo",
+"name": "Type 91 Mod.3",
+"blk": "gameData/Weapons/torpedoes/jp_type91mod3_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 850.0,
+"icon": "air_torpedo",
+"nation": "japan",
+"nuke": false
+},
+{
+"id": "su_45_54vt_1954_torpedo",
+"name": "45-54VT",
+"blk": "gameData/Weapons/torpedoes/su_45_54vt_1954_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 950.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "swd_m36_torpedo",
+"name": "m/36",
+"blk": "gameData/Weapons/torpedoes/swd_m36_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 853.0,
+"icon": "air_torpedo",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "swd_m41_torpedo",
+"name": "m/41",
+"blk": "gameData/Weapons/torpedoes/swd_m41_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 853.0,
+"icon": "air_torpedo",
+"nation": "sweden",
+"nuke": false
+},
+{
+"id": "test_torpedo",
+"name": "test torpedo",
+"blk": "gameData/Weapons/torpedoes/test_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 100.0,
+"icon": "air_torpedo",
+"nation": "",
+"nuke": false
+},
+{
+"id": "uf_o_mk_2019_torpedo",
+"name": "uf o mk 2019 torpedo",
+"blk": "gameData/Weapons/torpedoes/uf_o_mk_2019_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 100.0,
+"icon": "air_torpedo",
+"nation": "",
+"nuke": false
+},
+{
+"id": "uk_450mm_18in_mk12_torpedo",
+"name": "Mk.XII",
+"blk": "gameData/Weapons/torpedoes/uk_450mm_18in_mk12_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 702.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_450mm_18in_mk15_torpedo",
+"name": "Mk XV",
+"blk": "gameData/Weapons/torpedoes/uk_450mm_18in_mk15_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 817.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_450mm_18in_rgf_mark6_hbh_torpedo",
+"name": "450 mm Mark VI**",
+"blk": "gameData/Weapons/torpedoes/uk_450mm_18in_rgf_mark6_hbh_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 700.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk19_torpedo",
+"name": "Mk.IX",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk19_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1693.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk1_torpedo",
+"name": "21 inch Mk.I",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1270.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk20e_bidder_torpedo",
+"name": "21 inch Mk.20",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk20e_bidder_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 821.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk4_torpedo",
+"name": "533 mm Mk.IV",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk4_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1454.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk5_torpedo",
+"name": "Mk.V",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk5_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1736.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk8_torpedo",
+"name": "Mk.VIII",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk8_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1566.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk9_torpedo",
+"name": "Mk.IX",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk9_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1693.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_533mm_21in_mk9b_torpedo",
+"name": "533 mm Mk.IX**",
+"blk": "gameData/Weapons/torpedoes/uk_533mm_21in_mk9b_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1693.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_622mm_24_5in_mk1_torpedo",
+"name": "Mk.I",
+"blk": "gameData/Weapons/torpedoes/uk_622mm_24_5in_mk1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2585.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "uk_mk12_torpedo_tube",
+"name": "uk mk12 torpedo tube",
+"blk": "gameData/Weapons/torpedoes/uk_mk12_torpedo_tube.blk",
+"trigger": "torpedoes",
+"mass": 702.0,
+"icon": "air_torpedo",
+"nation": "britain",
+"nuke": false
+},
+{
+"id": "us_324mm_mark_44_torpedo",
+"name": "Mark 44",
+"blk": "gameData/Weapons/torpedoes/us_324mm_mark_44_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 235.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_450mm_mk7_torpedo",
+"name": "Mk.7",
+"blk": "gameData/Weapons/torpedoes/us_450mm_mk7_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 720.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_bliss_leavitt_mk1_torpedo",
+"name": "533 mm Bliss-Leavitt",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_bliss_leavitt_mk1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 680.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_bliss_leavitt_mk9_torpedo",
+"name": "533 mm Bliss-Leavitt",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_bliss_leavitt_mk9_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 680.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_mark15_torpedo",
+"name": "Mk.15",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_mark15_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1559.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_mark16_torpedo",
+"name": "Mk.16",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_mark16_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1766.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_mark18_mod1_torpedo",
+"name": "Mk.8-3 C/D",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_mark18_mod1_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1373.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_mark35_torpedo",
+"name": "533 mm Mk. 35",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_mark35_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 803.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_533mm_21in_mark8_torpedo",
+"name": "Mk.8",
+"blk": "gameData/Weapons/torpedoes/us_533mm_21in_mark8_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1252.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_569mm_22_5_in_mark13_torpedo",
+"name": "Mk.13",
+"blk": "gameData/Weapons/torpedoes/us_569mm_22_5_in_mark13_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 884.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_mk13_mod1",
+"name": "Mk.13",
+"blk": "gameData/Weapons/torpedoes/us_mk13_mod1.blk",
+"trigger": "torpedoes",
+"mass": 884.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_mk13_torpedo_tutorial",
+"name": "Mk.13/44",
+"blk": "gameData/Weapons/torpedoes/us_mk13_torpedo_tutorial.blk",
+"trigger": "torpedoes",
+"mass": 1005.2,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_mk13_torpedo_weak",
+"name": "Mk.13",
+"blk": "gameData/Weapons/torpedoes/us_mk13_torpedo_weak.blk",
+"trigger": "torpedoes",
+"mass": 884.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "us_mk48_torpedo",
+"name": "533 mm Mk.48",
+"blk": "gameData/Weapons/torpedoes/us_mk48_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1850.0,
+"icon": "air_torpedo",
+"nation": "usa",
+"nuke": false
+},
+{
+"id": "ussr_400mm_set40_torpedo",
+"name": "SET-40",
+"blk": "gameData/Weapons/torpedoes/ussr_400mm_set40_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 550.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_400mm_set72_torpedo",
+"name": "SET-72",
+"blk": "gameData/Weapons/torpedoes/ussr_400mm_set72_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 730.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_450mm_mod1910_torpedo",
+"name": "450 mm patt.1910",
+"blk": "gameData/Weapons/torpedoes/ussr_450mm_mod1910_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 665.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_450mm_mod1912_torpedo",
+"name": "450 mm patt.1912",
+"blk": "gameData/Weapons/torpedoes/ussr_450mm_mod1912_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 810.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_53_38_torpedo",
+"name": "53-38",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_53_38_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1615.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_53_39_torpedo",
+"name": "53-39",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_53_39_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1780.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_53_56_torpedo",
+"name": "53-56",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_53_56_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2000.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_53_57_torpedo",
+"name": "53-57",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_53_57_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 2000.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_set53m_torpedo",
+"name": "533 mm SET-53М",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_set53m_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1480.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+},
+{
+"id": "ussr_533mm_set65_torpedo",
+"name": "SET-65",
+"blk": "gameData/Weapons/torpedoes/ussr_533mm_set65_torpedo.blk",
+"trigger": "torpedoes",
+"mass": 1740.0,
+"icon": "air_torpedo",
+"nation": "ussr",
+"nuke": false
+}
+]

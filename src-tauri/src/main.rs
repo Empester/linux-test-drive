@@ -86,6 +86,12 @@ async fn check_dev_db_update(p: State<'_, Paths>) -> R<Option<DbInfo>> {
     let p = p.inner().clone();
     blocking(move || net::check_dev_db_update(&p)).await
 }
+/// One answer for "is the vehicle database the newest, and is it intact?": `{state, installed, info}`.
+#[tauri::command]
+async fn db_status(p: State<'_, Paths>) -> R<net::DbStatus> {
+    let p = p.inner().clone();
+    blocking(move || net::db_status(&p)).await
+}
 #[tauri::command]
 async fn install_dev_db_update(p: State<'_, Paths>, info: DbInfo) -> R<String> {
     let p = p.inner().clone();
@@ -931,15 +937,19 @@ fn main() {
             app.manage(paths);
             app.manage(Pics(AtomicBool::new(false)));
             if !native_frame { square_corners(); }
-            let _win = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
+            let window_icon = app.default_window_icon().cloned().map(|i| i.to_owned());
+            let mut builder = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("index.html".into()))
                 .initialization_script(format!("window.__TD3_SHELL__ = 'gtk'; window.__TD3_DECORATIONS__ = {};", js_str(&frame_style)))
                 .title("Empester Test Drive 1.0 Linux")
                 .inner_size(1366.0, 860.0)
                 .min_inner_size(1100.0, 680.0)
                 .decorations(native_frame)
                 .center()
-                .data_directory(webview)
-                .build()?;
+                .data_directory(webview);
+            if let Some(icon) = window_icon {
+                builder = builder.icon(icon)?;
+            }
+            let _win = builder.build()?;
             // developer aid, debug builds only: run a script in the page a few seconds after start
             #[cfg(debug_assertions)]
             if let Some(script) = std::env::var_os("TD3_AUTOTEST") {
@@ -952,7 +962,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            customization_get, customization_save, accessory_preferences, accessory_set_preference, accessory_storage, accessory_notes, accessory_save_note, window_decoration_theme, runtime::runtime_info, app_paths, find_database, find_dev_database, check_db_update, install_db_update,
+            customization_get, customization_save, accessory_preferences, accessory_set_preference, accessory_storage, accessory_notes, accessory_save_note, window_decoration_theme, runtime::runtime_info, app_paths, find_database, find_dev_database, check_db_update, db_status, install_db_update,
             check_dev_db_update, install_dev_db_update, installation_identity, installation_guard, installation_pin, lab_runs, lab_set_outcome, lab_export, lab_inspect_package, lab_compare, lab_variant, lab_vehicle_changes, lab_vehicle_baseline, course_preview, course_apply, course_threat_options, course_info, course_load_draft, course_save_draft, find_wt, find_dev_server, check_wt, resolve_wt,
             running_games, mem_status, mem_groups, mem_act, mem_trim, launch_game, skins_overview, skin_enable, skin_delete, skins_repair, install_skin_files, profiles_list, profile_save, profile_apply, profile_delete, export_all, import_all, applied_status, make_report, restart_app, backend_info, read_text, path_exists, open_path, pick_path, read_game_files, read_flight_model,
             read_game_file, game_version, level_ground, level_heights, apply_changes, list_backups,

@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix='td3-host-smoke-') as temp:
     game = root / 'wt'
     (game / 'content/pkg_local').mkdir(parents=True)
     (game / 'UserMissions/Empester').mkdir(parents=True)
-    (game / 'aces').write_text('fixture')
+    (game / 'aces.vromfs.bin').write_text('fixture')
     env = dict(os.environ, HOME=str(root), XDG_DATA_HOME=str(root / 'xdg'))
     process = subprocess.Popen([str(binary), str(resources), str(data)], stdin=subprocess.PIPE,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory(prefix='td3-host-smoke-') as temp:
         assert request('profiles_list') == []
         target = game / 'UserMissions/Empester/empester_testdrive.blk'
         target.write_text('original')
+        request('installation_pin', path=str(game))
         backup = request('apply_changes', wt=str(game), label='Qt protocol smoke', changes=[
             dict(path='UserMissions/Empester/empester_testdrive.blk', before='original', after='edited')])
         assert target.read_text() == 'edited'
@@ -68,6 +69,14 @@ with tempfile.TemporaryDirectory(prefix='td3-host-smoke-') as temp:
             pass
         else:
             raise AssertionError('Malformed arguments accepted')
+        # the vehicle database the app would load: 3.14 is shipped, and find_database must pick it
+        db = request('find_database')
+        assert db and 'database' in db, db
+        import json as _json
+        manifest = _json.loads((Path(db) / 'manifest.json').read_text())
+        assert manifest['dbVersion'] == '3.14', manifest
+        for name, count in (('ground', 1260), ('air', 1379), ('heli', 114), ('naval', 613)):
+            assert len(_json.loads((Path(db) / f'{name}.json').read_text())['vehicles']) == count, name
         prefs=request('accessory_preferences')
         assert prefs == dict(lowMemoryNotice=False, gameChangedNotice=False)
         request('accessory_set_preference', key='lowMemoryNotice', enabled=True)

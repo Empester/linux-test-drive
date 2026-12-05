@@ -30,6 +30,7 @@ pub fn folders(wt: &str) -> Vec<String> {
         .flatten()
         .filter(|e| e.path().is_dir())
         .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| !n.starts_with(".td3"))
         .collect();
     v.sort();
     v
@@ -96,13 +97,26 @@ fn unrar(path: &Path, dest: &Path) -> Result<(), unrar::error::UnrarError> {
     Ok(())
 }
 
+fn work_dir(dir: &Path, tag: &str) -> PathBuf {
+    dir.join(format!(".td3{}-{tag}", std::process::id()))
+}
+
+fn install_tag() -> String {
+    // one folder per install: two skins finishing together must not unpack into each other
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    N.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string()
+}
+
 /// Unpack into a temp dir, then move into `UserSkins/<folder>`. Returns the folder name.
 /// A lone top-level folder in the archive names the skin; otherwise the archive's file name does.
 pub fn install_archive(wt: &str, archive: &Path, tmp_root: &Path) -> Res<String> {
+    install_archive_with(wt, archive, tmp_root, commit_dir)
+}
+
+fn install_archive_with(wt: &str, archive: &Path, tmp_root: &Path, commit: impl Fn(&Path, &Path, &Path) -> Res<()>) -> Res<String> {
     let kind = sniff(archive)?;
-    // one folder per install: two skins finishing together must not unpack into each other
-    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let tmp = tmp_root.join(format!("skin-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let tag = install_tag();
+    let tmp = work_dir(tmp_root, &tag);
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp).map_err(err)?;
     let res = (|| -> Res<String> {
@@ -129,15 +143,84 @@ pub fn install_archive(wt: &str, archive: &Path, tmp_root: &Path) -> Res<String>
         let base = skins_dir(wt)?;
         std::fs::create_dir_all(&base).map_err(err)?;
         let name = clean_name(&name);
-        let dest = base.join(&name);
-        let _ = std::fs::remove_dir_all(&dest);
-        if std::fs::rename(&src, &dest).is_err() {
-            copy_dir(&src, &dest)?;
+        let staging = base.join(format!(".td3{}-{tag}", std::process::id()));
+        let old = base.join(format!(".td3old{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&staging);
+        stage_dir(&src, &staging)?;
+        if let Err(e) = commit(&staging, &base.join(&name), &old) {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(e);
         }
         Ok(name)
     })();
     let _ = std::fs::remove_dir_all(&tmp);
     res
+}
+
+fn stage_dir(src: &Path, staging: &Path) -> Res<()> {
+    if std::fs::rename(src, staging).is_ok() {
+        return Ok(());
+    }
+    let _ = std::fs::remove_dir_all(staging);
+    let r = copy_dir(src, staging);
+    if r.is_err() {
+        let _ = std::fs::remove_dir_all(staging);
+    }
+    r
+}
+
+fn free_aside(preferred: &Path) -> Res<PathBuf> {
+    let name = preferred.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    for n in 0..1000 {
+        let cand = if n == 0 { preferred.to_path_buf() } else { preferred.with_file_name(format!("{name}.{n}")) };
+        if std::fs::symlink_metadata(&cand).is_err() {
+            return Ok(cand);
+        }
+    }
+    Err(format!("There is no free place in {} to set the old skin folder aside.", preferred.display()))
+}
+
+fn move_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to)
+}
+
+fn commit_dir(staging: &Path, dest: &Path, old: &Path) -> Res<()> {
+    commit_dir_with(staging, dest, old, move_dir)
+}
+
+fn commit_dir_with(staging: &Path, dest: &Path, old: &Path, mv: impl Fn(&Path, &Path) -> std::io::Result<()>) -> Res<()> {
+    let mut aside: Option<PathBuf> = None;
+    if dest.exists() {
+        let free = match free_aside(old) {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(staging);
+                return Err(e);
+            }
+        };
+        mv(dest, &free).map_err(|e| {
+            let _ = std::fs::remove_dir_all(staging);
+            format!("Couldn't replace the old skin folder: {e}")
+        })?;
+        aside = Some(free);
+    }
+    if let Err(e) = mv(staging, dest) {
+        let _ = std::fs::remove_dir_all(staging);
+        return Err(match &aside {
+            None => format!("Couldn't install the skin: {e}. Nothing was written."),
+            Some(free) if mv(free, dest).is_ok() => {
+                format!("Couldn't install the skin: {e}. The skin you had was kept.")
+            }
+            Some(free) => format!(
+                "Couldn't install the skin: {e}. The skin you had could not be put back; it is still in {}.",
+                free.display()
+            ),
+        });
+    }
+    if let Some(free) = aside {
+        let _ = std::fs::remove_dir_all(&free);
+    }
+    Ok(())
 }
 
 fn copy_dir(src: &Path, dst: &Path) -> Res<()> {
@@ -298,6 +381,177 @@ mod tests {
         let j = d.path().join("junk.zip");
         std::fs::write(&j, b"<html>not an archive").unwrap();
         assert_eq!(install_archive(wt.to_str().unwrap(), &j, d.path()).unwrap_err(), "This Is Not a Zip, 7z or RAR");
+    }
+
+    fn wt_dir(d: &tempfile::TempDir) -> PathBuf {
+        let wt = d.path().join("wt");
+        std::fs::create_dir_all(&wt).unwrap();
+        wt
+    }
+
+    #[test]
+    fn failed_reinstall_keeps_the_original_skin() {
+        let d = tempfile::tempdir().unwrap();
+        let wt = wt_dir(&d);
+        let base = wt.join("UserSkins");
+        std::fs::create_dir_all(base.join("My Skin")).unwrap();
+        std::fs::write(base.join("My Skin/t_90m.blk"), "original").unwrap();
+        std::fs::write(base.join("My Skin/original.dds"), "orig dds").unwrap();
+        let a = d.path().join("new.zip");
+        std::fs::write(&a, zip_bytes(&[("My Skin/t_90m.blk", "replacement")])).unwrap();
+        let e = install_archive_with(wt.to_str().unwrap(), &a, d.path(), |staging, dest, _old| {
+            assert_eq!(std::fs::read_to_string(staging.join("t_90m.blk")).unwrap(), "replacement");
+            assert_eq!(std::fs::read_to_string(dest.join("t_90m.blk")).unwrap(), "original");
+            Err("simulated commit failure".to_string())
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated commit failure"), "{e}");
+        assert_eq!(std::fs::read_to_string(base.join("My Skin/t_90m.blk")).unwrap(), "original");
+        assert_eq!(std::fs::read_to_string(base.join("My Skin/original.dds")).unwrap(), "orig dds");
+        assert_eq!(folders(wt.to_str().unwrap()), vec!["My Skin"], "no partial or leftover folder");
+    }
+
+    #[test]
+    fn commit_restores_the_old_skin_when_the_move_fails() {
+        let d = tempfile::tempdir().unwrap();
+        let base = d.path().join("UserSkins");
+        let dest = base.join("Skin");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("a.dds"), "old").unwrap();
+        let old = base.join(".old");
+        let staging = base.join(".stage");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("a.dds"), "new").unwrap();
+        let e = commit_dir_with(&staging, &dest, &old, |from, to| {
+            if from == staging { Err(std::io::Error::other("simulated commit failure")) } else { std::fs::rename(from, to) }
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated commit failure") && e.contains("The skin you had was kept"), "{e}");
+        assert_eq!(std::fs::read_to_string(dest.join("a.dds")).unwrap(), "old", "the installed skin is back");
+        assert!(!old.exists() && !staging.exists(), "the restored folder is the destination again");
+
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("a.dds"), "new").unwrap();
+        commit_dir(&staging, &dest, &old).unwrap();
+        assert_eq!(std::fs::read_to_string(dest.join("a.dds")).unwrap(), "new");
+        assert!(!old.exists() && !staging.exists(), "nothing left behind");
+    }
+
+    #[test]
+    fn commit_never_deletes_a_pre_existing_old_path() {
+        let d = tempfile::tempdir().unwrap();
+        let base = d.path().join("UserSkins");
+        let dest = base.join("Skin");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("a.dds"), "old").unwrap();
+        let old = base.join(".td3old");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("a.dds"), "last good").unwrap();
+
+        let staging = base.join(".stage");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("a.dds"), "new").unwrap();
+        commit_dir(&staging, &dest, &old).unwrap();
+
+        assert_eq!(std::fs::read_to_string(dest.join("a.dds")).unwrap(), "new", "the new skin is installed");
+        assert_eq!(std::fs::read_to_string(old.join("a.dds")).unwrap(), "last good", "the stale recovery copy is untouched");
+        assert!(!staging.exists());
+        assert!(!old.with_file_name(".td3old.1").exists(), "this install's own aside copy is cleaned up");
+
+        let staging = base.join(".stage");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("a.dds"), "newer").unwrap();
+        std::fs::write(old.with_file_name(".td3old.1"), b"in the way").unwrap();
+        commit_dir(&staging, &dest, &old).unwrap();
+        assert_eq!(std::fs::read_to_string(dest.join("a.dds")).unwrap(), "newer");
+        assert_eq!(std::fs::read_to_string(old.join("a.dds")).unwrap(), "last good");
+        assert_eq!(std::fs::read(old.with_file_name(".td3old.1")).unwrap(), b"in the way");
+    }
+
+    #[test]
+    fn failed_restore_reports_the_recovery_path_and_keeps_it() {
+        let d = tempfile::tempdir().unwrap();
+        let base = d.path().join("UserSkins");
+        let dest = base.join("Skin");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("a.dds"), "old").unwrap();
+        let old = base.join(".td3old");
+        let staging = base.join(".stage");
+        std::fs::create_dir_all(&staging).unwrap();
+        std::fs::write(staging.join("a.dds"), "new").unwrap();
+
+        let e = commit_dir_with(&staging, &dest, &old, |from, to| {
+            if from == dest {
+                std::fs::rename(from, to)
+            } else {
+                Err(std::io::Error::other("simulated move failure"))
+            }
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated move failure"), "{e}");
+        assert!(e.contains(&old.display().to_string()), "the error names the recovery path: {e}");
+        assert!(e.contains("could not be put back"), "{e}");
+        assert!(!e.contains("was kept"), "the old skin is not claimed to be at the destination: {e}");
+        assert!(!e.contains("Nothing was written"), "the old skin did leave its place: {e}");
+        assert!(!dest.exists(), "the destination is empty, not silently holding the old skin");
+        assert_eq!(std::fs::read_to_string(old.join("a.dds")).unwrap(), "old", "the recovery copy survives");
+        assert!(!staging.exists(), "only the new staging tree was cleaned up");
+    }
+
+    #[test]
+    fn injected_commit_failure_cleans_only_the_staging_tree() {
+        let d = tempfile::tempdir().unwrap();
+        let wt = wt_dir(&d);
+        let base = wt.join("UserSkins");
+        std::fs::create_dir_all(base.join("My Skin")).unwrap();
+        std::fs::write(base.join("My Skin/t_90m.blk"), "original").unwrap();
+        let a = d.path().join("new.zip");
+        std::fs::write(&a, zip_bytes(&[("My Skin/t_90m.blk", "replacement")])).unwrap();
+        let recovery = std::cell::RefCell::new(PathBuf::new());
+        let e = install_archive_with(wt.to_str().unwrap(), &a, d.path(), |_staging, _dest, old| {
+            std::fs::create_dir_all(old).unwrap();
+            std::fs::write(old.join("t_90m.blk"), "last good").unwrap();
+            *recovery.borrow_mut() = old.to_path_buf();
+            Err("simulated commit failure".to_string())
+        })
+        .unwrap_err();
+        assert!(e.contains("simulated commit failure"), "{e}");
+        assert_eq!(std::fs::read_to_string(base.join("My Skin/t_90m.blk")).unwrap(), "original");
+        let recovery = recovery.into_inner();
+        assert_eq!(std::fs::read_to_string(recovery.join("t_90m.blk")).unwrap(), "last good", "the recovery copy is not cleaned up");
+        let names: Vec<String> = std::fs::read_dir(&base).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        let staging: Vec<&String> = names.iter().filter(|n| n.starts_with(".td3") && !n.starts_with(".td3old")).collect();
+        assert!(staging.is_empty(), "no staging tree is left beside the skin: {names:?}");
+    }
+
+    #[test]
+    fn reinstall_replaces_the_skin_and_leaves_nothing_behind() {
+        let d = tempfile::tempdir().unwrap();
+        let wt = wt_dir(&d);
+        let a = d.path().join("one.zip");
+        std::fs::write(&a, zip_bytes(&[("My Skin/t_90m.blk", "first"), ("My Skin/gone.dds", "x")])).unwrap();
+        assert_eq!(install_archive(wt.to_str().unwrap(), &a, d.path()).unwrap(), "My Skin");
+        let b = d.path().join("two.zip");
+        std::fs::write(&b, zip_bytes(&[("My Skin/t_90m.blk", "second")])).unwrap();
+        assert_eq!(install_archive(wt.to_str().unwrap(), &b, d.path()).unwrap(), "My Skin");
+        let dir = wt.join("UserSkins/My Skin");
+        assert_eq!(std::fs::read_to_string(dir.join("t_90m.blk")).unwrap(), "second");
+        assert!(!dir.join("gone.dds").exists(), "the old copy is gone after a successful install");
+        assert_eq!(folders(wt.to_str().unwrap()), vec!["My Skin"]);
+    }
+
+    #[test]
+    fn folders_skips_internal_td3_staging_and_recovery_dirs() {
+        let d = tempfile::tempdir().unwrap();
+        let wt = wt_dir(&d);
+        let base = wt.join("UserSkins");
+        for n in ["My Skin", ".td3-42-7", ".td3old1234-7", ".hidden"] {
+            std::fs::create_dir_all(base.join(n)).unwrap();
+        }
+        std::fs::write(base.join("My Skin/t_90m.blk"), "x").unwrap();
+        assert_eq!(folders(wt.to_str().unwrap()), vec![".hidden", "My Skin"]);
+        let listed: Vec<Skin> = list_skins(wt.to_str().unwrap(), "t_90m").unwrap();
+        assert_eq!(listed, vec![Skin { folder: "My Skin".into(), text: "x".into(), pic: None }]);
     }
 
     #[test]

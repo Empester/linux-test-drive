@@ -7,11 +7,12 @@ cd "$(dirname "$0")/.."
 scripts/build_qt.sh
 (cd src-tauri && cargo build --release)
 out=dist/Empester-Test-Drive-1.0-Linux
+rm -rf "$out/frontend" "$out/native-qt"
 mkdir -p "$out/native-qt"
 cp native-qt/build/empester-qt target/release/td3-host "$out/"
 cp native-qt/bridge.js src-tauri/skin/browser.js src-tauri/skin/folders.js "$out/native-qt/"
 cp src-tauri/icons/icon.png "$out/native-qt/"
-cp -r frontend "$out/"
+cp -r frontend "$out/frontend"
 cp --remove-destination src-tauri/target/release/empester-test-drive "$out/"
 rm -rf "$out/database" "$out/maps"
 cp -r resources/database resources/maps "$out/"

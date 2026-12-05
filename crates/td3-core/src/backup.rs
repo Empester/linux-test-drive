@@ -4,6 +4,7 @@ use crate::fsx::{resolve_ci, safe_rel, sha256_hex};
 use crate::{err, Paths, Res};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 
 const KEEP_BACKUPS: usize = 50;
@@ -53,6 +54,44 @@ pub(crate) fn canon(path: &str) -> String {
     parts.join("/")
 }
 
+const CMP_CHUNK: usize = 64 << 10;
+
+fn same_bytes(a: &Path, b: &Path) -> bool {
+    let (Ok(ma), Ok(mb)) = (std::fs::metadata(a), std::fs::metadata(b)) else { return false };
+    if ma.len() != mb.len() {
+        return false;
+    }
+    let (Ok(fa), Ok(fb)) = (std::fs::File::open(a), std::fs::File::open(b)) else { return false };
+    let mut ra = BufReader::with_capacity(CMP_CHUNK, fa);
+    let mut rb = BufReader::with_capacity(CMP_CHUNK, fb);
+    let mut ba = vec![0u8; CMP_CHUNK];
+    let mut bb = vec![0u8; CMP_CHUNK];
+    let mut left = ma.len();
+    while left > 0 {
+        let n = left.min(CMP_CHUNK as u64) as usize;
+        if ra.read_exact(&mut ba[..n]).is_err() || rb.read_exact(&mut bb[..n]).is_err() || ba[..n] != bb[..n] {
+            return false;
+        }
+        left -= n as u64;
+    }
+    true
+}
+
+fn park_conflict(dst: &Path, name: &std::ffi::OsStr) -> std::io::Result<PathBuf> {
+    let name = name.to_string_lossy();
+    for n in 1..1000 {
+        let cand = dst.join(if n == 1 { format!("{name}.td3-conflict") } else { format!("{name}.{n}.td3-conflict") });
+        if std::fs::symlink_metadata(&cand).is_err() {
+            return Ok(cand);
+        }
+    }
+    Err(std::io::Error::other(format!("no free conflict name for {name}")))
+}
+
+fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to).or_else(|_| std::fs::copy(from, to).and_then(|_| std::fs::remove_file(from)))
+}
+
 fn merge_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dst)?;
     for e in std::fs::read_dir(src)?.flatten() {
@@ -62,9 +101,12 @@ fn merge_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
         } else if e.path().is_dir() {
             merge_dir(&e.path(), &to)?;
         } else if !to.exists() {
-            std::fs::rename(e.path(), &to).or_else(|_| std::fs::copy(e.path(), &to).and_then(|_| std::fs::remove_file(e.path())))?;
-        } else {
+            move_file(&e.path(), &to)?;
+        } else if same_bytes(&e.path(), &to) {
             std::fs::remove_file(e.path())?; // the lowercase copy wins
+        } else {
+            let kept = park_conflict(dst, &e.file_name())?;
+            move_file(&e.path(), &kept)?;
         }
     }
     std::fs::remove_dir(src)
@@ -279,6 +321,12 @@ fn norm(s: &str) -> String {
 }
 
 fn write_atomic(target: &Path, data: &str) -> Res<()> {
+    #[cfg(test)]
+    {
+        if inject::should_fail(target) {
+            return Err(format!("Can't write {}: write failed (injected for the test)", target.display()));
+        }
+    }
     if let Some(parent) = target.parent() {
         std::fs::create_dir_all(parent).map_err(err)?;
     }
@@ -290,19 +338,55 @@ fn write_atomic(target: &Path, data: &str) -> Res<()> {
     })
 }
 
+#[cfg(test)]
+mod inject {
+    use std::cell::{Cell, RefCell};
+    thread_local! {
+        static FAIL_AT: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+        static CALLS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub(super) fn fail_writes_at(ordinals: &[usize]) {
+        CALLS.with(|c| c.set(0));
+        FAIL_AT.with(|f| *f.borrow_mut() = ordinals.to_vec());
+    }
+
+    pub(super) fn clear() {
+        CALLS.with(|c| c.set(0));
+        FAIL_AT.with(|f| f.borrow_mut().clear());
+    }
+
+    pub(super) fn should_fail(_target: &std::path::Path) -> bool {
+        let n = CALLS.with(|c| {
+            let n = c.get() + 1;
+            c.set(n);
+            n
+        });
+        FAIL_AT.with(|f| f.borrow().contains(&n))
+    }
+}
+
 fn backup_root(p: &Paths) -> PathBuf {
     p.backups_dir()
 }
 
-fn new_id(root: &Path) -> String {
+fn reserve_dir(root: &Path) -> Res<(String, PathBuf)> {
     let base = chrono::Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
-    let mut id = base.clone();
-    let mut n = 2;
-    while root.join(&id).exists() {
-        id = format!("{base}_{n}");
-        n += 1;
+    let mut n = 1;
+    loop {
+        let id = if n == 1 { base.clone() } else { format!("{base}_{n}") };
+        let dir = root.join(&id);
+        match std::fs::create_dir(&dir) {
+            Ok(()) => return Ok((id, dir)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                n += 1;
+                if n > 9999 {
+                    return Err(format!("Can't pick a backup id in {}", root.display()));
+                }
+            }
+            Err(e) => return Err(format!("Can't create {}: {e}", dir.display())),
+        }
     }
-    id
 }
 
 pub fn apply_changes(p: &Paths, wt: &str, label: &str, changes: &[Change]) -> Res<String> {
@@ -329,52 +413,58 @@ pub fn apply_changes_with_snapshot(p: &Paths, wt: &str, label: &str, changes: &[
 
     let root = backup_root(p);
     std::fs::create_dir_all(&root).map_err(err)?;
-    let id = new_id(&root);
-    let dir = root.join(&id);
-    let files_dir = dir.join("files");
-    let mut files = vec![];
-    for (c, (_, cur)) in changes.iter().zip(&targets) {
-        if let Some(old) = cur {
-            let b = files_dir.join(safe_rel(&c.path)?);
-            std::fs::create_dir_all(b.parent().unwrap()).map_err(err)?;
-            std::fs::write(b, old).map_err(err)?;
-        }
-        files.push(BackupFile {
-            path: c.path.clone(),
-            existed: cur.is_some(),
-            sha_after: sha256_hex(c.after.as_bytes()),
-        });
-    }
-    std::fs::create_dir_all(&dir).map_err(err)?;
-    let info = BackupInfo { id: id.clone(), wt: wt.to_string(), label: label.to_string(), files };
-    std::fs::write(dir.join("backup.json"), serde_json::to_vec_pretty(&info).map_err(err)?).map_err(err)?;
+    let (id, dir) = reserve_dir(&root)?;
     let run_path = p.data_dir.join("lab/runs").join(format!("{id}.json.zst"));
-    let record_result: Res<()> = (|| {
-    if let Some(snapshot) = snapshot {
-        let after: Vec<_> = changes.iter().map(|c| serde_json::json!({"path":c.path,"text":c.after,"sha256":sha256_hex(c.after.as_bytes())})).collect();
-        let run = serde_json::json!({"format":1,"id":id,"wt":wt,"label":label,"snapshot":snapshot,"after":after});
-        let encoded = serde_json::to_vec(&run).map_err(err)?;
-        let compressed = zstd::encode_all(encoded.as_slice(), 3).map_err(err)?;
-        std::fs::write(dir.join("run.json.zst"),&compressed).map_err(err)?;
-        std::fs::create_dir_all(run_path.parent().unwrap()).map_err(err)?;
-        std::fs::write(&run_path,compressed).map_err(err)?;
-    }
-    Ok(())
+    let files_dir = dir.join("files");
+    let setup: Res<()> = (|| {
+        let mut files = vec![];
+        for (c, (_, cur)) in changes.iter().zip(&targets) {
+            if let Some(old) = cur {
+                let b = files_dir.join(safe_rel(&c.path)?);
+                std::fs::create_dir_all(b.parent().unwrap()).map_err(err)?;
+                std::fs::write(&b, old).map_err(err)?;
+            }
+            files.push(BackupFile {
+                path: c.path.clone(),
+                existed: cur.is_some(),
+                sha_after: sha256_hex(c.after.as_bytes()),
+            });
+        }
+        let info = BackupInfo { id: id.clone(), wt: wt.to_string(), label: label.to_string(), files };
+        std::fs::write(dir.join("backup.json"), serde_json::to_vec_pretty(&info).map_err(err)?).map_err(err)?;
+        if let Some(snapshot) = snapshot {
+            let after: Vec<_> = changes.iter().map(|c| serde_json::json!({"path":c.path,"text":c.after,"sha256":sha256_hex(c.after.as_bytes())})).collect();
+            let run = serde_json::json!({"format":1,"id":id,"wt":wt,"label":label,"snapshot":snapshot,"after":after});
+            let encoded = serde_json::to_vec(&run).map_err(err)?;
+            let compressed = zstd::encode_all(encoded.as_slice(), 3).map_err(err)?;
+            std::fs::write(dir.join("run.json.zst"),&compressed).map_err(err)?;
+            std::fs::create_dir_all(run_path.parent().unwrap()).map_err(err)?;
+            std::fs::write(&run_path,compressed).map_err(err)?;
+        }
+        Ok(())
     })();
-    if let Err(e) = record_result { let _ = std::fs::remove_dir_all(&dir); let _ = std::fs::remove_file(&run_path); return Err(e); }
+    if let Err(e) = setup {
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_file(&run_path);
+        return Err(e);
+    }
 
-    let rollback = |upto: usize| {
+    let rollback = |upto: usize| -> Vec<(String, String)> {
+        let mut failed = vec![];
         for (i, (t, cur)) in targets.iter().enumerate().take(upto) {
-            let _ = i;
-            match cur {
-                Some(old) => {
-                    let _ = write_atomic(t, old);
-                }
-                None => {
-                    let _ = std::fs::remove_file(t);
-                }
+            let res = match cur {
+                Some(old) => write_atomic(t, old),
+                None => match std::fs::remove_file(t) {
+                    Ok(()) => Ok(()),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                    Err(e) => Err(format!("Can't remove {}: {e}", t.display())),
+                },
+            };
+            if let Err(e) = res {
+                failed.push((changes[i].path.clone(), e));
             }
         }
+        failed
     };
     for (i, (c, (t, _))) in changes.iter().zip(&targets).enumerate() {
         let res = write_atomic(t, &c.after).and_then(|_| {
@@ -382,18 +472,21 @@ pub fn apply_changes_with_snapshot(p: &Paths, wt: &str, label: &str, changes: &[
             if back == c.after {
                 Ok(())
             } else {
-                Err(format!(
-                    "{} didn't read back correctly. All files were put back as they were.",
-                    c.path
-                ))
+                Err(format!("{} didn't read back correctly.", c.path))
             }
         });
-        if let Err(e) = res {
-            rollback(i + 1);
+        let Err(e) = res else { continue };
+        let not_put_back = rollback(i + 1);
+        if not_put_back.is_empty() {
             let _ = std::fs::remove_dir_all(&dir);
             let _ = std::fs::remove_file(&run_path);
-            return Err(e);
+            return Err(format!("{e} All files were put back as they were."));
         }
+        let list = not_put_back.iter().map(|(path, why)| format!("{path} ({why})")).collect::<Vec<_>>().join("; ");
+        return Err(format!(
+            "{e} Putting the earlier files back failed too, so the backup was kept: undo it with backup {id} ({}). Files not put back: {list}",
+            dir.display()
+        ));
     }
     sync_aliases(wt);
     Ok(id)
@@ -844,5 +937,163 @@ mod tests {
         assert_eq!(std::fs::read_to_string(lv.join("Empester_Testdrive.blk")).unwrap(), "customLevelMap:t=\"levels/m.png\" // mine");
         assert!(Path::new(&wt).join("content/pkg_local/gamedata").is_dir());
         assert!(heal_install(&p, &wt).is_empty(), "second run changes nothing");
+    }
+
+    #[test]
+    fn merge_keeps_a_conflicting_file_instead_of_deleting_it() {
+        let (_d, _p, wt) = setup();
+        let pk = Path::new(&wt).join("content/pkg_local");
+        std::fs::create_dir_all(pk.join("gameData/units/tankModels")).unwrap();
+        std::fs::write(pk.join("gameData/units/tankModels/same.blk"), "the older contents").unwrap();
+        std::fs::create_dir_all(pk.join("gamedata/units/tankModels")).unwrap();
+        std::fs::write(pk.join("gamedata/units/tankModels/same.blk"), "the newer contents").unwrap();
+
+        assert!(fix_pkg_local_case(&wt));
+        let names: Vec<String> = std::fs::read_dir(&pk).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.contains(&"gamedata".to_string()) && !names.contains(&"gameData".to_string()), "{names:?}");
+        let tm = pk.join("gamedata/units/tankModels");
+        assert_eq!(std::fs::read_to_string(tm.join("same.blk")).unwrap(), "the newer contents");
+        let kept = tm.join("same.blk.td3-conflict");
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), "the older contents", "the conflicting file must survive");
+        let mut blk = vec![];
+        collect_blk(&pk, 0, &mut blk);
+        assert!(!blk.contains(&kept) && blk.iter().filter(|f| f.ends_with("same.blk")).count() == 1, "{blk:?}");
+        assert_eq!(
+            crate::fsx::read_ci(Path::new(&wt), "content/pkg_local/gameData/units/tankModels/same.blk").unwrap().as_deref(),
+            Some("the newer contents")
+        );
+        std::fs::create_dir_all(pk.join("gameData/units/tankModels")).unwrap();
+        std::fs::write(pk.join("gameData/units/tankModels/same.blk"), "an even older copy").unwrap();
+        assert!(fix_pkg_local_case(&wt));
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), "the older contents");
+        assert_eq!(std::fs::read_to_string(tm.join("same.blk.2.td3-conflict")).unwrap(), "an even older copy");
+        assert_eq!(std::fs::read_to_string(tm.join("same.blk")).unwrap(), "the newer contents");
+    }
+
+    #[derive(Clone, Copy)]
+    struct Fail {
+        forward: &'static [usize],
+        restore: &'static [usize],
+    }
+    fn apply_with_failures(p: &Paths, wt: &str, changes: &[Change], f: Fail) -> Res<String> {
+        inject::fail_writes_at(&[f.forward, f.restore].concat());
+        let out = apply_changes(p, wt, "t", changes);
+        inject::clear();
+        out
+    }
+
+    const THREE_FILES: [(&str, Option<&str>); 3] = [
+        ("UserMissions/Empester/a.blk", Some("a-old")),
+        ("UserMissions/Empester/b.blk", Some("b-old")),
+        ("UserMissions/Empester/c.blk", None),
+    ];
+
+    fn three_changes() -> [Change; 3] {
+        [ch(THREE_FILES[0].0, THREE_FILES[0].1, "a-new"), ch(THREE_FILES[1].0, THREE_FILES[1].1, "b-new"), ch(THREE_FILES[2].0, THREE_FILES[2].1, "c-new")]
+    }
+
+    fn seed_three(wt: &str) {
+        for (rel, before) in THREE_FILES {
+            if let Some(b) = before {
+                std::fs::write(Path::new(wt).join(rel), b).unwrap();
+            }
+        }
+    }
+
+    fn read_three(wt: &str) -> (Option<String>, Option<String>, Option<String>) {
+        let r = |rel: &str| std::fs::read_to_string(Path::new(wt).join(rel)).ok();
+        (r(THREE_FILES[0].0), r(THREE_FILES[1].0), r(THREE_FILES[2].0))
+    }
+
+    #[test]
+    fn failed_restore_keeps_the_backup_and_reports_the_files() {
+        let (_d, p, wt) = setup();
+        seed_three(&wt);
+        let e = apply_with_failures(&p, &wt, &three_changes(), Fail { forward: &[2], restore: &[3] }).unwrap_err();
+        assert!(e.contains("b.blk"), "says which write failed: {e}");
+        assert!(e.contains("backup was kept"), "{e}");
+        assert!(e.contains("UserMissions/Empester/a.blk"), "says which file is still changed: {e}");
+        let listed = list_backups(&p).unwrap();
+        assert_eq!(listed.len(), 1, "{e}");
+        let id = listed[0].id.clone();
+        assert!(e.contains(&id) && e.contains(&p.backups_dir().join(&id).display().to_string()), "{e}");
+        assert_eq!(std::fs::read_to_string(Path::new(&wt).join("UserMissions/Empester/a.blk")).unwrap(), "a-new");
+        assert_eq!(restore_backup(&p, &id).unwrap(), 3);
+        assert_eq!(read_three(&wt), (Some("a-old".into()), Some("b-old".into()), None));
+        assert!(list_backups(&p).unwrap().is_empty());
+    }
+
+    #[test]
+    fn failed_forward_write_with_a_good_undo_removes_everything() {
+        let (d, p, wt) = setup();
+        seed_three(&wt);
+        let e = apply_with_failures(&p, &wt, &three_changes(), Fail { forward: &[2], restore: &[] }).unwrap_err();
+        assert!(e.contains("All files were put back as they were"), "{e}");
+        assert_eq!(read_three(&wt), (Some("a-old".into()), Some("b-old".into()), None));
+        assert!(list_backups(&p).unwrap().is_empty(), "nothing to undo: no backup left behind");
+        assert!(!p.backups_dir().read_dir().unwrap().flatten().any(|e| e.path().is_dir()), "and no empty reserved dir");
+        assert!(!d.path().join("data/lab/runs").exists(), "nor a run record");
+    }
+
+    #[test]
+    fn failed_record_write_cleans_the_reserved_dir() {
+        let (d, p, wt) = setup();
+        seed_three(&wt);
+        std::fs::create_dir_all(&p.data_dir).unwrap();
+        std::fs::write(p.data_dir.join("lab"), "not a folder").unwrap();
+        let changes = three_changes();
+        let e = apply_changes_with_snapshot(&p, &wt, "t", &changes, Some(&serde_json::json!({"format":1}))).unwrap_err();
+        assert!(!e.is_empty());
+        assert_eq!(read_three(&wt), (Some("a-old".into()), Some("b-old".into()), None), "no game file changed");
+        assert!(list_backups(&p).unwrap().is_empty(), "the reserved backup was cleaned up");
+        let left: Vec<_> = p.backups_dir().read_dir().map(|rd| rd.flatten().map(|e| e.file_name()).collect()).unwrap_or_default();
+        assert!(left.is_empty(), "no reserved artifacts left: {left:?}");
+        assert!(!d.path().join("data/lab/runs").exists());
+    }
+
+    #[test]
+    fn concurrent_runs_reserve_distinct_ids_and_write_complete_records() {
+        let (_d, p, wt) = setup();
+        let wt = std::sync::Arc::new(wt);
+        let mut ids = vec![];
+        std::thread::scope(|s| {
+            let handles: Vec<_> = (0..6)
+                .map(|n| {
+                    let p = p.clone();
+                    let wt = wt.clone();
+                    s.spawn(move || {
+                        apply_changes(&p, &wt, &format!("run {n}"), &[ch(&format!("UserMissions/Empester/run{n}.blk"), None, &format!("run {n}"))])
+                    })
+                })
+                .collect();
+            for h in handles {
+                ids.push(h.join().unwrap().unwrap());
+            }
+        });
+        let mut sorted = ids.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!(sorted.len(), ids.len(), "ids must be distinct: {ids:?}");
+
+        let listed = list_backups(&p).unwrap();
+        assert_eq!(listed.len(), ids.len());
+        for (n, id) in ids.iter().enumerate() {
+            let dir = p.backups_dir().join(id);
+            let info: BackupInfo = serde_json::from_str(&std::fs::read_to_string(dir.join("backup.json")).unwrap()).unwrap();
+            assert_eq!(info.id, *id);
+            assert!(info.label.starts_with("run "), "{}", info.label);
+            let run = info.label["run ".len()..].parse::<usize>().unwrap();
+            assert_eq!(info.files.len(), 1);
+            assert_eq!(info.files[0].path, format!("UserMissions/Empester/run{run}.blk"));
+            assert_eq!(info.files[0].sha_after, sha256_hex(format!("run {run}").as_bytes()));
+            assert!(n < ids.len());
+        }
+        for id in &ids {
+            restore_backup(&p, id).unwrap();
+        }
+        assert!(list_backups(&p).unwrap().is_empty());
+        for n in 0..6 {
+            assert!(!Path::new(&*wt).join(format!("UserMissions/Empester/run{n}.blk")).exists(), "run{n}.blk");
+        }
     }
 }
